@@ -3874,8 +3874,10 @@
       let wasCompact = null
       function frameForViewport(force) {
         const compact = isCompact()
-        if (!force && compact === wasCompact && !compact) return
+        const crossed = compact !== wasCompact
+        if (!force && !crossed && !compact) return
         wasCompact = compact
+        if (force || crossed) document.getElementById('help-panel').classList.toggle('collapsed', compact)
         let d = DEFAULTS.dist
         let ty = 3.2
         if (compact) {
@@ -4006,7 +4008,6 @@
         setMode('TREE')
         placeStatusBar()
         frameForViewport(true)
-        if (isCompact()) document.getElementById('help-panel').classList.add('collapsed')
 
         animate()
         window.__treeReady = true
