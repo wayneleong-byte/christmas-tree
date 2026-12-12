@@ -1,0 +1,4032 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>聖誕樹 · Merry Christmas</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2305070f'/%3E%3Cpath d='M16 4l3.3 7.6 8.2.7-6.2 5.4 1.9 8-7.2-4.3-7.2 4.3 1.9-8-6.2-5.4 8.2-.7z' fill='%23f5c542'/%3E%3C/svg%3E"
+    />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Noto+Serif+TC:wght@300;500;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      :root {
+        --midnight: #05070f;
+        --deep: #080d1a;
+        --surface: rgba(9, 14, 26, 0.82);
+        --surface-solid: #0b1120;
+        --scrim: rgba(2, 4, 9, 0.92);
+        --gold: #f5c542;
+        --gold-soft: #fceea7;
+        --gold-dim: rgba(245, 197, 66, 0.42);
+        --gold-faint: rgba(245, 197, 66, 0.14);
+        --accent: #f5c542;
+        --accent-hot: #ffe08a;
+        --pine: #0b3d2c;
+        --crimson: #c8102e;
+        --ice: #5ac8fa;
+        --aurora: #3be8b0;
+        --magenta: #ff4fa3;
+        --ok: #3be8b0;
+        --warn: #ffb020;
+        --danger: #ff4d5e;
+        --info: #5ac8fa;
+        --text: #e8e2d2;
+        --text-dim: #9aa3b8;
+        --ui: 'PingFang TC', 'Noto Sans TC', 'Heiti TC', -apple-system, BlinkMacSystemFont, sans-serif;
+        --display: 'Noto Serif TC', 'Songti TC', 'Times New Roman', serif;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      * {
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      html,
+      body {
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: radial-gradient(120% 90% at 50% 8%, #0a1226 0%, #05070f 55%, #010206 100%);
+        font-family: var(--ui);
+        color: var(--text);
+      }
+
+      #canvas-container {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+      }
+      #canvas-container canvas {
+        display: block;
+      }
+
+      /* film grain + vignette */
+      #vignette {
+        position: fixed;
+        inset: 0;
+        z-index: 4;
+        pointer-events: none;
+        background: radial-gradient(78% 68% at 50% 46%, rgba(0, 0, 0, 0) 42%, rgba(0, 0, 0, 0.62) 100%);
+      }
+      #grain {
+        position: fixed;
+        inset: -120px;
+        z-index: 5;
+        pointer-events: none;
+        opacity: 0.05;
+        mix-blend-mode: overlay;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='220' height='220' filter='url(%23n)'/></svg>");
+        animation: grainShift 1.1s steps(3) infinite;
+      }
+      @keyframes grainShift {
+        0% { transform: translate(0, 0); }
+        33% { transform: translate(-14px, 9px); }
+        66% { transform: translate(11px, -12px); }
+        100% { transform: translate(0, 0); }
+      }
+
+      #ui-layer {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        pointer-events: none;
+      }
+
+      .ui-hidden #help-panel,
+      .ui-hidden .top-right,
+      .ui-hidden #dock,
+      .ui-hidden #manage-photos-btn,
+      .ui-hidden #status-bar,
+      .ui-hidden .title-block {
+        opacity: 0;
+        pointer-events: none !important;
+        transform: translateY(-6px);
+      }
+      #webcam-wrapper.ui-hidden {
+        opacity: 0;
+        pointer-events: none !important;
+      }
+
+      /* ---------- title ---------- */
+      .title-block {
+        position: absolute;
+        top: 34px;
+        left: 50%;
+        width: max-content;
+        max-width: 92vw;
+        transform: translateX(-50%);
+        text-align: center;
+        transition: opacity 0.45s ease, transform 0.45s ease;
+        animation: riseIn 1.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+      .title-block::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 132%;
+        height: 210%;
+        transform: translate(-50%, -50%);
+        background: radial-gradient(58% 52% at 50% 50%, rgba(3, 5, 12, 0.82) 0%, rgba(3, 5, 12, 0.5) 46%, rgba(3, 5, 12, 0) 78%);
+        z-index: -1;
+        pointer-events: none;
+      }
+      @keyframes riseIn {
+        from { opacity: 0; transform: translate(-50%, 16px); }
+        to { opacity: 1; transform: translate(-50%, 0); }
+      }
+      h1 {
+        margin: 0;
+        font-family: 'Cinzel', var(--display);
+        font-size: clamp(28px, 4.1vw, 56px);
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        background: linear-gradient(178deg, #fffdf3 6%, #ffe9a8 42%, #e0a53c 96%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        filter: drop-shadow(0 0 26px rgba(252, 238, 167, 0.35));
+      }
+      .subtitle {
+        margin-top: 8px;
+        font-family: var(--display);
+        font-weight: 300;
+        font-size: clamp(11px, 1.15vw, 15px);
+        letter-spacing: 0.62em;
+        text-indent: 0.62em;
+        color: rgba(245, 197, 66, 0.72);
+      }
+      .title-rule {
+        width: 190px;
+        height: 1px;
+        margin: 12px auto 0;
+        background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+      }
+
+      /* ---------- shared panel look ---------- */
+      .panel {
+        background: linear-gradient(168deg, rgba(13, 19, 34, 0.9), rgba(6, 9, 18, 0.88));
+        border: 1px solid var(--gold-dim);
+        border-radius: 12px;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 235, 180, 0.09);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+      }
+
+      /* ---------- help ---------- */
+      #help-panel {
+        position: absolute;
+        top: 24px;
+        left: 24px;
+        width: 252px;
+        padding: 16px 18px 14px;
+        pointer-events: auto;
+        font-size: 12.5px;
+        line-height: 1.65;
+        transition: opacity 0.45s ease, transform 0.45s ease;
+        animation: fadeSlide 0.9s 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+      @keyframes fadeSlide {
+        from { opacity: 0; transform: translateX(-18px); }
+        to { opacity: 1; transform: translateX(0); }
+      }
+      #help-panel h3 {
+        margin: 0 0 12px;
+        padding-bottom: 9px;
+        font-family: var(--display);
+        font-size: 14px;
+        font-weight: 500;
+        letter-spacing: 0.2em;
+        color: var(--gold);
+        border-bottom: 1px solid var(--gold-faint);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+      }
+      #help-panel h3 .chev {
+        font-size: 10px;
+        color: var(--gold-dim);
+        transition: transform 0.3s ease;
+      }
+      #help-panel.collapsed .chev {
+        transform: rotate(-90deg);
+      }
+      #help-panel.collapsed .help-body {
+        display: none;
+      }
+      #help-panel .help-body {
+        max-height: calc(100vh - 150px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding-right: 4px;
+      }
+      #help-panel p {
+        margin: 6px 0;
+        color: var(--text-dim);
+        display: flex;
+        gap: 8px;
+        align-items: baseline;
+      }
+      #help-panel p b {
+        color: var(--text);
+        font-weight: 500;
+      }
+      #help-panel .ico {
+        width: 20px;
+        flex: 0 0 20px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--gold);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #help-panel .ico svg {
+        width: 15px;
+        height: 15px;
+        opacity: 0.85;
+      }
+      #help-panel code {
+        background: var(--gold-faint);
+        border: 1px solid rgba(245, 197, 66, 0.22);
+        padding: 1px 6px;
+        border-radius: 4px;
+        color: var(--gold-soft);
+        font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+        font-size: 11px;
+      }
+      #help-panel hr {
+        border: none;
+        border-top: 1px solid var(--gold-faint);
+        margin: 11px 0;
+      }
+      .help-tip {
+        margin-top: 10px !important;
+        font-size: 11px;
+        color: rgba(154, 163, 184, 0.75) !important;
+      }
+
+      /* ---------- top right cluster ---------- */
+      .top-right {
+        position: absolute;
+        top: 24px;
+        right: 24px;
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        pointer-events: auto;
+        transition: opacity 0.45s ease, transform 0.45s ease;
+        animation: fadeSlideR 0.9s 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+      @keyframes fadeSlideR {
+        from { opacity: 0; transform: translateX(18px); }
+        to { opacity: 1; transform: translateX(0); }
+      }
+
+      .btn {
+        font-family: var(--ui);
+        background: linear-gradient(180deg, rgba(24, 32, 52, 0.85), rgba(10, 15, 27, 0.85));
+        border: 1px solid var(--gold-dim);
+        color: var(--gold);
+        padding: 9px 16px;
+        border-radius: 8px;
+        cursor: pointer;
+        letter-spacing: 0.16em;
+        font-size: 11px;
+        transition: background 0.25s, color 0.25s, box-shadow 0.25s, transform 0.15s, border-color 0.25s;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        white-space: nowrap;
+      }
+      .btn:hover {
+        background: linear-gradient(180deg, var(--accent-hot), var(--accent));
+        color: #100a02;
+        border-color: var(--accent-hot);
+        box-shadow: 0 0 22px rgba(245, 197, 66, 0.42);
+      }
+      .btn:active {
+        transform: translateY(1px) scale(0.985);
+      }
+      .btn:focus-visible {
+        outline: 2px solid var(--info);
+        outline-offset: 2px;
+      }
+      .btn svg {
+        width: 14px;
+        height: 14px;
+        flex: 0 0 14px;
+      }
+      .btn.ghost {
+        background: rgba(10, 15, 27, 0.7);
+        color: var(--text-dim);
+        border-color: rgba(255, 255, 255, 0.14);
+      }
+      .btn.ghost:hover {
+        color: #100a02;
+      }
+      .btn.on {
+        border-color: rgba(59, 232, 176, 0.55);
+        color: var(--ok);
+      }
+      .btn.on:hover {
+        background: linear-gradient(180deg, #7ff4cd, var(--ok));
+        color: #04231a;
+        box-shadow: 0 0 22px rgba(59, 232, 176, 0.4);
+      }
+      .btn.off {
+        border-color: rgba(255, 255, 255, 0.16);
+        color: var(--text-dim);
+      }
+
+      .upload-stack {
+        text-align: right;
+      }
+      .hint-text {
+        color: rgba(154, 163, 184, 0.7);
+        font-size: 9.5px;
+        margin-top: 7px;
+        letter-spacing: 0.14em;
+      }
+      #file-input {
+        display: none;
+      }
+
+      /* ---------- control dock ---------- */
+      #dock {
+        position: absolute;
+        top: 118px;
+        right: 24px;
+        width: 268px;
+        max-height: calc(100vh - 330px);
+        display: flex;
+        flex-direction: column;
+        pointer-events: auto;
+        transition: opacity 0.45s ease, transform 0.45s ease;
+        animation: fadeSlideR 0.9s 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+        overflow: hidden;
+      }
+      #dock-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--gold-faint);
+        cursor: pointer;
+        flex: 0 0 auto;
+        background: linear-gradient(90deg, rgba(245, 197, 66, 0.09), transparent);
+      }
+      #dock-head .t {
+        font-family: var(--display);
+        font-size: 12.5px;
+        letter-spacing: 0.24em;
+        color: var(--gold);
+      }
+      #dock-head .chev {
+        font-size: 10px;
+        color: var(--gold-dim);
+        transition: transform 0.3s ease;
+      }
+      #dock.collapsed .chev {
+        transform: rotate(-90deg);
+      }
+      #dock.collapsed #dock-body,
+      #dock.collapsed #dock-foot {
+        display: none;
+      }
+      #dock-body {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 6px 14px 12px;
+        flex: 1 1 auto;
+      }
+      #dock-foot {
+        flex: 0 0 auto;
+        padding: 10px 14px 12px;
+        border-top: 1px solid var(--gold-faint);
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7px;
+      }
+      #dock-foot .btn {
+        justify-content: center;
+        padding: 8px 6px;
+        font-size: 10px;
+        letter-spacing: 0.1em;
+      }
+      #dock-foot .wide {
+        grid-column: 1 / -1;
+      }
+
+      .group-label {
+        margin: 11px 0 7px;
+        font-size: 9.5px;
+        letter-spacing: 0.3em;
+        color: rgba(245, 197, 66, 0.62);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .group-label::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(90deg, var(--gold-faint), transparent);
+      }
+
+      .ctl {
+        margin: 7px 0 9px;
+      }
+      .ctl-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 4px;
+      }
+      .ctl-top label {
+        font-size: 11.5px;
+        color: var(--text);
+        letter-spacing: 0.06em;
+      }
+      .val {
+        font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+        font-size: 10.5px;
+        color: var(--accent);
+        background: var(--gold-faint);
+        border-radius: 4px;
+        padding: 1px 6px;
+        min-width: 38px;
+        text-align: center;
+      }
+
+      input[type='range'] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 18px;
+        background: transparent;
+        cursor: pointer;
+        display: block;
+      }
+      input[type='range']::-webkit-slider-runnable-track {
+        height: 4px;
+        border-radius: 3px;
+        background: linear-gradient(
+          90deg,
+          var(--accent) 0%,
+          var(--accent) var(--fill, 50%),
+          rgba(255, 255, 255, 0.11) var(--fill, 50%),
+          rgba(255, 255, 255, 0.11) 100%
+        );
+      }
+      input[type='range']::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 13px;
+        height: 13px;
+        margin-top: -4.5px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 34% 30%, #fff8e2, var(--accent) 62%, #9a7420);
+        border: 1px solid rgba(0, 0, 0, 0.5);
+        box-shadow: 0 0 10px rgba(245, 197, 66, 0.55);
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+      }
+      input[type='range']:hover::-webkit-slider-thumb {
+        transform: scale(1.22);
+        box-shadow: 0 0 16px rgba(245, 197, 66, 0.85);
+      }
+      input[type='range']::-moz-range-track {
+        height: 4px;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.11);
+      }
+      input[type='range']::-moz-range-progress {
+        height: 4px;
+        border-radius: 3px;
+        background: var(--accent);
+      }
+      input[type='range']::-moz-range-thumb {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--accent);
+        border: 1px solid rgba(0, 0, 0, 0.5);
+      }
+      input[type='range']:focus-visible {
+        outline: 2px solid var(--info);
+        outline-offset: 3px;
+        border-radius: 4px;
+      }
+
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 7px 0;
+      }
+      .row span.lbl {
+        font-size: 11.5px;
+        color: var(--text);
+      }
+
+      select {
+        font-family: var(--ui);
+        background: rgba(6, 10, 20, 0.9);
+        color: var(--gold-soft);
+        border: 1px solid var(--gold-dim);
+        border-radius: 6px;
+        padding: 5px 26px 5px 9px;
+        font-size: 11px;
+        cursor: pointer;
+        appearance: none;
+        -webkit-appearance: none;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='7' viewBox='0 0 10 7'><path d='M1 1l4 4 4-4' fill='none' stroke='%23f5c542' stroke-width='1.4' stroke-linecap='round'/></svg>");
+        background-repeat: no-repeat;
+        background-position: right 9px center;
+        max-width: 132px;
+      }
+      select:focus-visible {
+        outline: 2px solid var(--info);
+        outline-offset: 2px;
+      }
+
+      .switch {
+        position: relative;
+        width: 38px;
+        height: 20px;
+        flex: 0 0 38px;
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        cursor: pointer;
+        transition: background 0.25s, border-color 0.25s;
+      }
+      .switch::after {
+        content: '';
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #7e879b;
+        transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), background 0.25s;
+      }
+      .switch[aria-checked='true'] {
+        background: rgba(245, 197, 66, 0.24);
+        border-color: var(--gold-dim);
+      }
+      .switch[aria-checked='true']::after {
+        transform: translateX(18px);
+        background: radial-gradient(circle at 34% 30%, #fff8e2, var(--accent));
+        box-shadow: 0 0 10px rgba(245, 197, 66, 0.7);
+      }
+      .switch:focus-visible {
+        outline: 2px solid var(--info);
+        outline-offset: 2px;
+      }
+
+      .mode-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin-top: 4px;
+      }
+      .mode-btn {
+        font-family: var(--ui);
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.13);
+        color: var(--text-dim);
+        border-radius: 7px;
+        padding: 8px 2px;
+        font-size: 11px;
+        cursor: pointer;
+        transition: all 0.22s;
+        letter-spacing: 0.08em;
+      }
+      .mode-btn:hover {
+        border-color: var(--gold-dim);
+        color: var(--gold-soft);
+      }
+      .mode-btn.active {
+        background: linear-gradient(180deg, rgba(245, 197, 66, 0.3), rgba(245, 197, 66, 0.12));
+        border-color: var(--accent);
+        color: var(--gold-soft);
+        box-shadow: 0 0 16px rgba(245, 197, 66, 0.28) inset;
+      }
+      .mode-btn:focus-visible {
+        outline: 2px solid var(--info);
+        outline-offset: 2px;
+      }
+
+      /* ---------- scrollbars ---------- */
+      .scroll-gold {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(245, 197, 66, 0.55) rgba(255, 255, 255, 0.05);
+      }
+      .scroll-gold::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      .scroll-gold::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.045);
+        border-radius: 8px;
+      }
+      .scroll-gold::-webkit-scrollbar-thumb {
+        background: linear-gradient(180deg, var(--accent-hot), #8a6a1f);
+        border-radius: 8px;
+        border: 1px solid rgba(0, 0, 0, 0.45);
+      }
+      .scroll-gold::-webkit-scrollbar-thumb:hover {
+        background: linear-gradient(180deg, #fff3cd, var(--accent));
+      }
+      .scroll-gold::-webkit-scrollbar-corner {
+        background: transparent;
+      }
+
+      /* ---------- status ---------- */
+      #status-bar {
+        position: absolute;
+        bottom: 26px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        pointer-events: none;
+        transition: opacity 0.45s ease, transform 0.45s ease;
+        animation: fadeUp 1s 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+      @keyframes fadeUp {
+        from { opacity: 0; transform: translate(-50%, 14px); }
+        to { opacity: 1; transform: translate(-50%, 0); }
+      }
+      @keyframes fadeUpPlain {
+        from { opacity: 0; transform: translateY(14px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 20px;
+        background: rgba(6, 10, 20, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        font-size: 10.5px;
+        letter-spacing: 0.12em;
+        color: var(--text-dim);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        white-space: nowrap;
+      }
+      .chip b {
+        color: var(--gold-soft);
+        font-weight: 500;
+      }
+      .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--text-dim);
+        box-shadow: 0 0 8px currentColor;
+      }
+      .dot.ok { background: var(--ok); color: var(--ok); }
+      .dot.warn { background: var(--warn); color: var(--warn); }
+      .dot.live { background: var(--accent); color: var(--accent); animation: pulse 1.8s ease-in-out infinite; }
+      @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.35; }
+      }
+
+      #dock-head #status-bar {
+        position: static;
+        order: 3;
+        width: 100%;
+        margin-top: 9px;
+        transform: none;
+        animation: none;
+        opacity: 1;
+        justify-content: flex-start;
+        pointer-events: none;
+      }
+
+      /* ---------- manage photos ---------- */
+      #manage-photos-btn {
+        position: absolute;
+        bottom: 26px;
+        left: 24px;
+        pointer-events: auto;
+        transition: opacity 0.45s ease, transform 0.45s ease;
+        animation: fadeUpPlain 1s 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
+      #photo-manager {
+        position: fixed;
+        inset: 0;
+        background: var(--scrim);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        pointer-events: auto;
+        padding: 24px;
+        box-sizing: border-box;
+        animation: mgrIn 0.32s ease both;
+      }
+      @keyframes mgrIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      #photo-manager.hidden {
+        display: none;
+      }
+      #manager-header {
+        margin: 0;
+        color: var(--gold);
+        font-size: 22px;
+        font-family: var(--display);
+        font-weight: 500;
+        letter-spacing: 0.22em;
+        text-align: center;
+      }
+      #manager-count {
+        font-size: 11px;
+        color: var(--text-dim);
+        letter-spacing: 0.16em;
+        margin-top: -10px;
+      }
+      #photo-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 148px);
+        gap: 18px;
+        max-width: min(700px, 92vw);
+        max-height: 62vh;
+        overflow-y: auto;
+        padding: 14px;
+        border: 1px solid var(--gold-faint);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.02);
+      }
+      .photo-item {
+        position: relative;
+        width: 148px;
+        height: 148px;
+        border: 1px solid var(--gold-dim);
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.6);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s;
+      }
+      .photo-item:hover {
+        transform: translateY(-3px);
+        border-color: var(--accent);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6), 0 0 22px rgba(245, 197, 66, 0.22);
+      }
+      .photo-item img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .photo-item .idx {
+        position: absolute;
+        left: 6px;
+        bottom: 6px;
+        font-size: 9px;
+        letter-spacing: 0.1em;
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: rgba(0, 0, 0, 0.7);
+        color: var(--gold-soft);
+        border: 1px solid var(--gold-faint);
+      }
+      .delete-btn {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        width: 24px;
+        height: 24px;
+        background: rgba(200, 16, 46, 0.92);
+        color: #fff;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 15px;
+        line-height: 1;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        transition: transform 0.16s ease, background 0.2s;
+      }
+      .delete-btn:hover {
+        background: var(--danger);
+        transform: scale(1.14);
+      }
+      .mgr-empty {
+        grid-column: 1 / -1;
+        text-align: center;
+        color: var(--text-dim);
+        font-size: 12.5px;
+        padding: 40px 10px;
+        letter-spacing: 0.1em;
+      }
+      .mgr-actions {
+        display: flex;
+        gap: 10px;
+      }
+
+      /* ---------- toast ---------- */
+      #toast {
+        position: fixed;
+        bottom: 74px;
+        left: 50%;
+        transform: translate(-50%, 12px);
+        z-index: 1200;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 10px 14px 10px 16px;
+        border-radius: 10px;
+        background: rgba(9, 14, 26, 0.94);
+        border: 1px solid var(--gold-dim);
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+        font-size: 12px;
+        color: var(--text);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      #toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+        pointer-events: auto;
+      }
+      #toast button {
+        background: transparent;
+        border: 1px solid var(--gold-dim);
+        color: var(--gold);
+        border-radius: 6px;
+        padding: 4px 10px;
+        font-size: 11px;
+        cursor: pointer;
+        font-family: var(--ui);
+        letter-spacing: 0.1em;
+      }
+      #toast button:hover {
+        background: var(--accent);
+        color: #100a02;
+      }
+
+      /* ---------- webcam ---------- */
+      #webcam-wrapper {
+        position: absolute;
+        bottom: 24px;
+        right: 24px;
+        width: 202px;
+        height: 168px;
+        border: 1px solid var(--gold-dim);
+        border-radius: 10px;
+        overflow: hidden;
+        pointer-events: none;
+        background: rgba(3, 6, 12, 0.8);
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 0 24px rgba(245, 197, 66, 0.16), 0 12px 30px rgba(0, 0, 0, 0.5);
+        z-index: 50;
+        transition: opacity 0.45s ease;
+      }
+      #webcam-preview {
+        width: 100%;
+        height: 120px;
+        flex: 0 0 120px;
+        display: block;
+        transform: scaleX(-1);
+      }
+      #webcam-hands {
+        flex: 1 1 auto;
+        display: flex;
+        align-items: stretch;
+        border-top: 1px solid var(--gold-faint);
+        background: linear-gradient(180deg, rgba(10, 15, 27, 0.9), rgba(4, 7, 14, 0.95));
+      }
+      .hand-cell {
+        flex: 1 1 50%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        padding: 3px 2px;
+      }
+      .hand-cell + .hand-cell { border-left: 1px solid var(--gold-faint); }
+      .hand-cell .hl {
+        font-size: 8px;
+        letter-spacing: 0.18em;
+        color: var(--text-dim);
+      }
+      .hand-cell .hp {
+        font-size: 10.5px;
+        letter-spacing: 0.06em;
+        color: rgba(154, 163, 184, 0.6);
+        transition: color 0.2s;
+      }
+      .hand-cell.live .hp { color: var(--gold-soft); }
+      .hand-cell.rt.live .hp { color: var(--ice); }
+      .hand-cell.live .hl { color: var(--accent); }
+      .hand-cell.rt.live .hl { color: var(--ice); }
+      #webcam-tag {
+        position: absolute;
+        top: 6px;
+        left: 7px;
+        font-size: 8.5px;
+        letter-spacing: 0.18em;
+        color: var(--gold-soft);
+        background: rgba(0, 0, 0, 0.55);
+        padding: 2px 6px;
+        border-radius: 4px;
+        border: 1px solid var(--gold-faint);
+      }
+      #webcam-off {
+        position: absolute;
+        inset: 0 0 48px 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        font-size: 10px;
+        line-height: 1.7;
+        color: var(--text-dim);
+        padding: 10px;
+        letter-spacing: 0.08em;
+      }
+
+      /* ---------- loader ---------- */
+      #loader {
+        position: fixed;
+        inset: 0;
+        background: radial-gradient(90% 70% at 50% 45%, #0b1224 0%, #04060e 70%);
+        z-index: 2000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 22px;
+        transition: opacity 0.8s ease-out;
+      }
+      .spinner {
+        width: 44px;
+        height: 44px;
+        border: 1px solid rgba(245, 197, 66, 0.18);
+        border-top: 1px solid var(--gold);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+      }
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+      .loader-text {
+        color: var(--gold);
+        font-size: 12px;
+        letter-spacing: 0.42em;
+        text-indent: 0.42em;
+        font-family: var(--display);
+      }
+      .loader-sub {
+        color: var(--text-dim);
+        font-size: 10.5px;
+        letter-spacing: 0.2em;
+        margin-top: -12px;
+      }
+      #loader.failed .spinner {
+        display: none;
+      }
+      #loader.failed .loader-text {
+        color: var(--warn);
+      }
+
+      /* ---------- gesture cursor ---------- */
+      #gcursor {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 44px;
+        height: 44px;
+        margin: -22px 0 0 -22px;
+        z-index: 1500;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        will-change: transform;
+      }
+      #gcursor.on { opacity: 1; }
+      #gcursor .ring {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 1.5px solid var(--accent);
+        box-shadow: 0 0 18px rgba(245, 197, 66, 0.5), inset 0 0 14px rgba(245, 197, 66, 0.18);
+        transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s, border-color 0.2s;
+      }
+      #gcursor .dot {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 5px;
+        height: 5px;
+        margin: -2.5px 0 0 -2.5px;
+        border-radius: 50%;
+        background: var(--accent-hot);
+        box-shadow: 0 0 10px var(--accent);
+      }
+      #gcursor .tick {
+        position: absolute;
+        background: var(--accent);
+        opacity: 0.75;
+      }
+      #gcursor .tick.t { left: 50%; top: -7px; width: 1.5px; height: 7px; margin-left: -0.75px; }
+      #gcursor .tick.b { left: 50%; bottom: -7px; width: 1.5px; height: 7px; margin-left: -0.75px; }
+      #gcursor .tick.l { top: 50%; left: -7px; height: 1.5px; width: 7px; margin-top: -0.75px; }
+      #gcursor .tick.r { top: 50%; right: -7px; height: 1.5px; width: 7px; margin-top: -0.75px; }
+      #gcursor.hover .ring {
+        transform: scale(1.24);
+        border-color: var(--accent-hot);
+        background: rgba(245, 197, 66, 0.1);
+      }
+      #gcursor.press .ring {
+        transform: scale(0.68);
+        background: rgba(245, 197, 66, 0.32);
+        border-color: #fff8e2;
+      }
+      #gcursor .dwell {
+        position: absolute;
+        inset: -7px;
+        transform: rotate(-90deg);
+        opacity: 0;
+        transition: opacity 0.2s;
+      }
+      #gcursor.dwelling .dwell { opacity: 1; }
+      #gcursor .dwell circle {
+        fill: none;
+        stroke: var(--ok);
+        stroke-width: 2.5;
+        stroke-linecap: round;
+        filter: drop-shadow(0 0 6px rgba(59, 232, 176, 0.8));
+      }
+      #gcursor .pulse {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 2px solid var(--accent-hot);
+        opacity: 0;
+      }
+      #gcursor.click .pulse { animation: gPulse 0.5s ease-out; }
+      @keyframes gPulse {
+        from { opacity: 0.9; transform: scale(0.6); }
+        to { opacity: 0; transform: scale(2.5); }
+      }
+      #gcursor .glabel {
+        position: absolute;
+        left: 50%;
+        top: -36px;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        font-size: 10.5px;
+        letter-spacing: 0.1em;
+        padding: 4px 9px;
+        border-radius: 6px;
+        background: rgba(6, 10, 20, 0.94);
+        border: 1px solid var(--gold-dim);
+        color: var(--gold-soft);
+        opacity: 0;
+        transition: opacity 0.2s;
+      }
+      #gcursor.below .glabel { top: 58px; }
+      #gcursor.edge-l .glabel { left: -6px; transform: none; }
+      #gcursor.edge-r .glabel { left: auto; right: -6px; transform: none; }
+      #gcursor.hover .glabel,
+      #gcursor.press .glabel { opacity: 1; }
+
+      .g-hover {
+        outline: 2px solid var(--accent-hot) !important;
+        outline-offset: 2px;
+        box-shadow: 0 0 24px rgba(245, 197, 66, 0.45) !important;
+      }
+
+      /* ---------- custom picker ---------- */
+      .picker-btn {
+        font-family: var(--ui);
+        background: rgba(6, 10, 20, 0.9);
+        color: var(--gold-soft);
+        border: 1px solid var(--gold-dim);
+        border-radius: 6px;
+        padding: 5px 9px;
+        font-size: 11px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 104px;
+        justify-content: space-between;
+        transition: border-color 0.2s, background 0.2s;
+      }
+      .picker-btn:hover { border-color: var(--accent); background: rgba(245, 197, 66, 0.1); }
+      .picker-btn:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+      .picker-btn svg { width: 9px; height: 6px; opacity: 0.8; }
+      #picker-pop {
+        position: fixed;
+        z-index: 1600;
+        min-width: 148px;
+        padding: 6px;
+        border-radius: 10px;
+        background: linear-gradient(168deg, rgba(15, 21, 37, 0.98), rgba(6, 9, 18, 0.98));
+        border: 1px solid var(--gold-dim);
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        max-height: 264px;
+        overflow-y: auto;
+        animation: popIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+      @keyframes popIn {
+        from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+        to { opacity: 1; transform: none; }
+      }
+      #picker-pop[hidden] { display: none; }
+      .picker-opt {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        gap: 9px;
+        background: transparent;
+        border: 0;
+        color: var(--text);
+        font-family: var(--ui);
+        font-size: 11.5px;
+        padding: 8px 10px;
+        border-radius: 7px;
+        cursor: pointer;
+        text-align: left;
+        transition: background 0.16s, color 0.16s;
+      }
+      .picker-opt:hover { background: rgba(245, 197, 66, 0.16); color: var(--gold-soft); }
+      .picker-opt[aria-selected='true'] { color: var(--accent); }
+      .picker-opt[aria-selected='true']::after {
+        content: '✓';
+        margin-left: auto;
+        font-size: 11px;
+      }
+      .picker-opt .sw {
+        width: 11px;
+        height: 11px;
+        border-radius: 3px;
+        flex: 0 0 11px;
+        border: 1px solid rgba(0, 0, 0, 0.5);
+      }
+
+      /* ---------- gesture guide ---------- */
+      #gesture-guide {
+        position: fixed;
+        inset: 0;
+        z-index: 1100;
+        background: var(--scrim);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 26px 20px;
+        gap: 16px;
+        pointer-events: auto;
+        animation: mgrIn 0.3s ease both;
+      }
+      #gesture-guide[hidden] { display: none; }
+      #guide-head {
+        text-align: center;
+        flex: 0 0 auto;
+      }
+      #guide-head h2 {
+        margin: 0;
+        font-family: var(--display);
+        font-weight: 500;
+        font-size: 22px;
+        letter-spacing: 0.22em;
+        color: var(--gold);
+      }
+      #guide-head p {
+        margin: 8px 0 0;
+        font-size: 11.5px;
+        color: var(--text-dim);
+        letter-spacing: 0.1em;
+      }
+      #guide-body {
+        flex: 1 1 auto;
+        overflow-y: auto;
+        width: min(1020px, 96vw);
+        padding: 4px 14px 14px;
+      }
+      .guide-sec {
+        margin: 18px 0 10px;
+        font-size: 10px;
+        letter-spacing: 0.32em;
+        color: rgba(245, 197, 66, 0.7);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .guide-sec::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(90deg, var(--gold-faint), transparent);
+      }
+      .guide-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(228px, 1fr));
+        gap: 12px;
+      }
+      .gcard {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        padding: 13px 14px;
+        border-radius: 11px;
+        background: linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015));
+        border: 1px solid rgba(245, 197, 66, 0.2);
+        transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+      }
+      .gcard:hover {
+        border-color: var(--accent);
+        transform: translateY(-2px);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5), 0 0 20px rgba(245, 197, 66, 0.16);
+      }
+      .gcard .glyph {
+        flex: 0 0 46px;
+        width: 46px;
+        height: 54px;
+        color: var(--accent);
+      }
+      .gcard .glyph svg { width: 100%; height: 100%; }
+      .gcard.rt .glyph { color: var(--ice); }
+      .gcard h4 {
+        margin: 0 0 4px;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: var(--gold-soft);
+        letter-spacing: 0.08em;
+      }
+      .gcard p {
+        margin: 0;
+        font-size: 11px;
+        line-height: 1.6;
+        color: var(--text-dim);
+      }
+      .gcard .tag {
+        display: inline-block;
+        margin-top: 6px;
+        font-size: 9px;
+        letter-spacing: 0.14em;
+        padding: 2px 7px;
+        border-radius: 4px;
+        background: var(--gold-faint);
+        border: 1px solid rgba(245, 197, 66, 0.24);
+        color: var(--accent);
+      }
+      .gcard.rt .tag { background: rgba(90, 200, 250, 0.14); border-color: rgba(90, 200, 250, 0.3); color: var(--ice); }
+
+      /* ---------- responsive ---------- */
+      @media (max-width: 1180px) {
+        #help-panel { width: 200px; font-size: 11.5px; padding: 14px 15px 12px; }
+        h1 { font-size: 32px; letter-spacing: 0.1em; }
+        .subtitle { font-size: 11px; letter-spacing: 0.5em; text-indent: 0.5em; }
+        .title-rule { width: 150px; }
+        #dock { width: 236px; top: 150px; max-height: calc(100vh - 350px); }
+        #sound-label, .gb-label { display: none; }
+        #sound-btn, #guide-btn { padding: 9px 11px; }
+        #chip-fps { display: none; }
+        .chip { font-size: 10px; padding: 5px 10px; }
+      }
+
+      @media (max-width: 860px), (max-height: 620px) {
+        .title-block { top: 58px; }
+        h1 { font-size: 26px; letter-spacing: 0.1em; }
+        .subtitle { font-size: 10px; letter-spacing: 0.4em; text-indent: 0.4em; margin-top: 5px; }
+        .title-rule { width: 130px; margin-top: 8px; }
+
+        #help-panel {
+          top: 12px;
+          left: 12px;
+          width: auto;
+          max-width: 62vw;
+          padding: 8px 12px;
+          font-size: 11.5px;
+        }
+        #help-panel h3 { margin: 0; padding: 0; border: none; font-size: 12px; }
+        #help-panel:not(.collapsed) h3 { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--gold-faint); }
+        #help-panel .help-body { max-height: 40vh; overflow-y: auto; }
+
+        .top-right { top: 12px; right: 12px; gap: 7px; }
+        #sound-label { display: none; }
+        #sound-btn { padding: 8px 10px; }
+        .guide-grid { grid-template-columns: 1fr; }
+        #guide-head h2 { font-size: 18px; }
+        #gesture-guide { padding: 16px 12px; }
+        .btn { padding: 8px 11px; font-size: 10px; letter-spacing: 0.08em; }
+        .hint-text { display: none; }
+
+        #status-bar {
+          top: 118px;
+          bottom: auto;
+          gap: 6px;
+          flex-wrap: wrap;
+          justify-content: center;
+          max-width: 94vw;
+        }
+        .chip { font-size: 9.5px; padding: 5px 9px; }
+        #chip-fps { display: none; }
+
+        #dock {
+          top: auto;
+          bottom: 12px;
+          left: 12px;
+          right: 12px;
+          width: auto;
+          max-height: 38vh;
+        }
+        #dock-body { padding: 4px 14px 10px; }
+        #dock-head { padding: 10px 12px; }
+        #dock-head #status-bar { margin-top: 7px; }
+        #dock-foot { grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 9px 12px 10px; }
+        #dock-foot .wide { grid-column: span 1; }
+        #dock-foot .btn { padding: 8px 3px; font-size: 9.5px; letter-spacing: 0; }
+        #dock-foot .btn svg { display: none; }
+        #manage-photos-btn { display: none; }
+        #manage-mobile { display: inline-flex !important; }
+        #webcam-wrapper { display: none; }
+        #photo-grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); max-height: 56vh; }
+        .photo-item { width: 100%; height: auto; aspect-ratio: 1; }
+        #toast { bottom: auto; top: 152px; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #grain { animation: none; }
+        .title-block, #help-panel, .top-right, #dock, #status-bar, #manage-photos-btn { animation-duration: 0.01s; }
+      }
+    </style>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+          "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/+esm"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="loader">
+      <div class="spinner"></div>
+      <div class="loader-text">正在點亮聖誕魔法</div>
+      <div class="loader-sub">LOADING HOLIDAY MAGIC</div>
+    </div>
+
+    <div id="canvas-container"></div>
+    <div id="vignette"></div>
+    <div id="grain"></div>
+
+    <div id="ui-layer">
+      <div id="help-panel" class="panel">
+        <h3 id="help-toggle">
+          <span>🎄 控制說明</span>
+          <span class="chev">▼</span>
+        </h3>
+        <div class="help-body scroll-gold">
+          <p><span class="ico">👊</span><span><b>握拳</b>：聚合樹形</span></p>
+          <p><span class="ico">🖐️</span><span><b>張開</b>：粒子散開</span></p>
+          <p><span class="ico">🤏</span><span><b>捏夾</b>：照片聚焦</span></p>
+          <hr />
+          <p><span class="ico">☝️</span><span><b>左手指出</b>：移動＝環繞視角</span></p>
+          <p><span class="ico">✌️</span><span><b>左手比 V</b>：上下移動＝縮放</span></p>
+          <p><span class="ico">🖐️</span><span><b>右手移動</b>：金色游標跟隨</span></p>
+          <p><span class="ico">🤏</span><span><b>右手捏夾</b>：點擊／拖曳滑桿</span></p>
+          <p class="help-tip">雙手可同時使用：左手顧場景，右手顧介面。</p>
+          <hr />
+          <p><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="7" y="2.5" width="10" height="19" rx="5"/><path d="M12 6.5v4"/></svg></span><span><b>拖曳</b>：環繞視角</span></p>
+          <p><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 3v6M9 6l3-3 3 3M12 21v-6M9 18l3 3 3-3"/></svg></span><span><b>滾輪</b>：縮放遠近</span></p>
+          <p><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M8 14h8"/></svg></span><span><code>1</code><code>2</code><code>3</code> 切換形態</span></p>
+          <p><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M8 14h8"/></svg></span><span><code>H</code> 介面 · <code>M</code> 靜音 · <code>G</code> 手勢表</span></p>
+          <p class="help-tip">可在右上方上傳照片，裝飾會即時掛上樹。</p>
+        </div>
+      </div>
+
+      <div class="title-block">
+        <h1>Merry Christmas</h1>
+        <div class="subtitle">聖誕快樂</div>
+        <div class="title-rule"></div>
+      </div>
+
+      <div class="top-right">
+        <button id="guide-btn" class="btn" title="手勢對照表（G）" aria-label="手勢對照表">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 11V5.4a1.4 1.4 0 0 1 2.8 0V11" />
+            <path d="M10.8 10.6V4.6a1.4 1.4 0 0 1 2.8 0v6" />
+            <path d="M13.6 10.8V6.2a1.4 1.4 0 0 1 2.8 0V13" />
+            <path d="M16.4 12.4a1.4 1.4 0 0 1 2.8 0v3.2a6 6 0 0 1-6 6h-1.6a5 5 0 0 1-3.6-1.5L5 16.4a1.5 1.5 0 0 1 2.1-2.1L8 15.2V11" />
+          </svg>
+          <span class="gb-label">手勢</span>
+        </button>
+        <button id="sound-btn" class="btn on" aria-pressed="true" title="開關全部音效（M）" aria-label="開關全部音效">
+          <svg id="sound-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 9v6h4l5 4V5L8 9H4z" />
+            <path id="wave-a" d="M16.5 8.8a4.5 4.5 0 0 1 0 6.4" />
+            <path id="wave-b" d="M19 6.4a8 8 0 0 1 0 11.2" />
+            <path id="mute-x" d="M17 9.5l5 5M22 9.5l-5 5" style="display:none" />
+          </svg>
+          <span id="sound-label">音效 開</span>
+        </button>
+        <div class="upload-stack">
+          <label class="btn" for="file-input" tabindex="0">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 16V4M7 9l5-5 5 5" />
+              <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+            </svg>
+            上傳照片
+          </label>
+          <input type="file" id="file-input" multiple accept="image/*" />
+          <div class="hint-text">按 H 隱藏控制面板</div>
+        </div>
+      </div>
+
+      <div id="dock" class="panel">
+        <div id="dock-head">
+          <span class="t">效果控制台</span>
+          <span class="chev">▼</span>
+        </div>
+        <div id="dock-body" class="scroll-gold">
+          <div class="group-label">形態</div>
+          <div class="mode-row">
+            <button class="mode-btn active" data-mode="TREE">樹形</button>
+            <button class="mode-btn" data-mode="SCATTER">散開</button>
+            <button class="mode-btn" data-mode="FOCUS">聚焦</button>
+          </div>
+
+          <div class="group-label">背景特效</div>
+          <div class="ctl">
+            <div class="ctl-top"><label for="s-snow">雪花密度</label><span class="val" id="v-snow">62%</span></div>
+            <input type="range" id="s-snow" min="0" max="100" value="62" />
+          </div>
+          <div class="ctl">
+            <div class="ctl-top"><label for="s-fall">飄落速度</label><span class="val" id="v-fall">45%</span></div>
+            <input type="range" id="s-fall" min="0" max="100" value="45" />
+          </div>
+          <div class="ctl">
+            <div class="ctl-top"><label for="s-meteor">流星頻率</label><span class="val" id="v-meteor">40%</span></div>
+            <input type="range" id="s-meteor" min="0" max="100" value="40" />
+          </div>
+          <div class="ctl">
+            <div class="ctl-top"><label for="s-fw">煙花頻率</label><span class="val" id="v-fw">45%</span></div>
+            <input type="range" id="s-fw" min="0" max="100" value="45" />
+          </div>
+          <div class="row"><span class="lbl">雪花漫飄</span><div class="switch" id="t-snow" role="switch" tabindex="0" aria-checked="true"></div></div>
+          <div class="row"><span class="lbl">流星劃過</span><div class="switch" id="t-meteor" role="switch" tabindex="0" aria-checked="true"></div></div>
+          <div class="row"><span class="lbl">煙花綻放</span><div class="switch" id="t-fw" role="switch" tabindex="0" aria-checked="true"></div></div>
+
+          <div class="group-label">場景</div>
+          <div class="ctl">
+            <div class="ctl-top"><label for="s-bloom">光暈強度</label><span class="val" id="v-bloom">55%</span></div>
+            <input type="range" id="s-bloom" min="0" max="100" value="55" />
+          </div>
+          <div class="ctl">
+            <div class="ctl-top"><label for="s-star">星芒大小</label><span class="val" id="v-star">55%</span></div>
+            <input type="range" id="s-star" min="0" max="100" value="55" />
+          </div>
+          <div class="ctl">
+            <div class="ctl-top"><label for="s-spin">旋轉速度</label><span class="val" id="v-spin">35%</span></div>
+            <input type="range" id="s-spin" min="0" max="100" value="35" />
+          </div>
+          <div class="ctl">
+            <div class="ctl-top"><label for="s-density">裝飾密度</label><span class="val" id="v-density">100%</span></div>
+            <input type="range" id="s-density" min="20" max="100" value="100" />
+          </div>
+          <div class="ctl">
+            <div class="ctl-top"><label for="s-dist">鏡頭距離</label><span class="val" id="v-dist">56</span></div>
+            <input type="range" id="s-dist" min="22" max="110" value="56" />
+          </div>
+          <div class="row">
+            <span class="lbl">色調主題</span>
+            <button class="picker-btn" id="pick-theme" aria-haspopup="listbox" aria-expanded="false">
+              <span class="pv">香檳金</span>
+              <svg viewBox="0 0 10 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1 1l4 4 4-4"/></svg>
+            </button>
+          </div>
+          <div class="row">
+            <span class="lbl">渲染畫質</span>
+            <button class="picker-btn" id="pick-quality" aria-haspopup="listbox" aria-expanded="false">
+              <span class="pv">標準</span>
+              <svg viewBox="0 0 10 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1 1l4 4 4-4"/></svg>
+            </button>
+          </div>
+          <div class="row"><span class="lbl">自動旋轉</span><div class="switch" id="t-spin" role="switch" tabindex="0" aria-checked="true"></div></div>
+          <div class="row"><span class="lbl">線框透視</span><div class="switch" id="t-wire" role="switch" tabindex="0" aria-checked="false"></div></div>
+
+          <div class="group-label">手勢操控</div>
+          <div class="row"><span class="lbl">金色游標</span><div class="switch" id="t-cursor" role="switch" tabindex="0" aria-checked="true"></div></div>
+          <div class="ctl">
+            <div class="ctl-top"><label for="s-gain">游標靈敏度</label><span class="val" id="v-gain">140%</span></div>
+            <input type="range" id="s-gain" min="60" max="260" value="140" />
+          </div>
+          <div class="row"><span class="lbl">停留即點擊</span><div class="switch" id="t-dwell" role="switch" tabindex="0" aria-checked="false"></div></div>
+          <div class="row"><span class="lbl">左右手對調</span><div class="switch" id="t-swap" role="switch" tabindex="0" aria-checked="false"></div></div>
+          <div class="row"><span class="lbl">顯示手骨架</span><div class="switch" id="t-bones" role="switch" tabindex="0" aria-checked="true"></div></div>
+        </div>
+        <div id="dock-foot">
+          <button class="btn" id="btn-reset">重置</button>
+          <button class="btn" id="btn-random">隨機</button>
+          <button class="btn wide" id="btn-shot">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2L8 5h8l1.5 2h2A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5v-9z" />
+              <circle cx="12" cy="13" r="3.4" />
+            </svg>
+            匯出畫面
+          </button>
+          <button class="btn wide" id="manage-mobile" style="display:none">管理照片</button>
+        </div>
+      </div>
+
+      <button id="manage-photos-btn" class="btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M3 15l5-4 4 3 3-2 6 4" />
+          <circle cx="8.5" cy="9" r="1.4" />
+        </svg>
+        管理照片
+      </button>
+
+      <div id="status-bar">
+        <span class="chip"><span class="dot live"></span>形態 <b id="chip-mode">樹形</b></span>
+        <span class="chip"><span class="dot" id="cam-dot"></span><span id="chip-cam">鏡頭啟動中</span></span>
+        <span class="chip" id="chip-act" style="display:none"><span class="dot ok"></span><b id="act-val">—</b></span>
+        <span class="chip" id="chip-fps">FPS <b id="fps-val">--</b></span>
+      </div>
+    </div>
+
+    <div id="photo-manager" class="hidden">
+      <h2 id="manager-header">照片管理</h2>
+      <div id="manager-count"></div>
+      <div id="photo-grid" class="scroll-gold"></div>
+      <div class="mgr-actions">
+        <button class="btn" id="mgr-add">＋ 新增照片</button>
+        <button class="btn" id="mgr-card">＋ 加入聖誕卡</button>
+        <button class="btn" id="close-manager">關閉管理器</button>
+      </div>
+    </div>
+
+    <div id="gesture-guide" hidden>
+      <div id="guide-head">
+        <h2>手勢對照表</h2>
+        <p>單手可用全部基本手勢 · 雙手時左手顧場景、右手顧介面</p>
+      </div>
+      <div id="guide-body" class="scroll-gold"></div>
+      <button class="btn" id="close-guide">關閉手勢表</button>
+    </div>
+
+    <div id="picker-pop" class="scroll-gold" role="listbox" hidden></div>
+
+    <div id="gcursor">
+      <div class="pulse"></div>
+      <div class="ring"></div>
+      <svg class="dwell" viewBox="0 0 58 58"><circle cx="29" cy="29" r="27" stroke-dasharray="169.6" stroke-dashoffset="169.6" /></svg>
+      <span class="tick t"></span><span class="tick b"></span><span class="tick l"></span><span class="tick r"></span>
+      <div class="dot"></div>
+      <div class="glabel"></div>
+    </div>
+
+    <div id="toast"><span id="toast-msg"></span><button id="toast-action">復原</button></div>
+
+    <div id="webcam-wrapper">
+      <video id="webcam" autoplay muted playsinline style="display: none"></video>
+      <canvas id="webcam-preview"></canvas>
+      <div id="webcam-hands">
+        <div class="hand-cell" id="cell-L"><span class="hl">左手 · 場景</span><span class="hp">未偵測</span></div>
+        <div class="hand-cell rt" id="cell-R"><span class="hl">右手 · 游標</span><span class="hp">未偵測</span></div>
+      </div>
+      <div id="webcam-tag">手勢追蹤</div>
+      <div id="webcam-off">尚未開啟鏡頭<br />可用右側控制台操作</div>
+    </div>
+
+    <script>
+      window.__treeReady = false
+      setTimeout(function () {
+        if (!window.__treeReady) {
+          var l = document.getElementById('loader')
+          if (!l) return
+          l.classList.add('failed')
+          l.querySelector('.loader-text').textContent = '3D 引擎載入失敗'
+          l.querySelector('.loader-sub').innerHTML =
+            '請檢查網絡連線後重試 · <a href="javascript:location.reload()" style="color:#f5c542">重新載入</a>'
+        }
+      }, 16000)
+    </script>
+
+    <script type="module">
+      import * as THREE from 'three'
+      import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+      import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+      import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+      import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+      import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+      import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision'
+
+      /* ============================== 設定 ============================== */
+      const CONFIG = {
+        particles: { count: 1500, dustCount: 2400, treeHeight: 24, treeRadius: 8 },
+        snowMax: 3000,
+        fwMax: 2400,
+        meteorPool: 5,
+      }
+
+      const THEMES = {
+        champagne: {
+          metal: 0xffd966, metalEmissive: 0x4a3400, foliage: 0x0b3d2c, foliageEmissive: 0x03251a,
+          accent: 0xc8102e, accentEmissive: 0x3a0008, key: 0xffcc66, rim: 0x6688ff,
+          star: 0xffdd88, starEmissive: 0xffab2e, snowA: 0xfff4d6, snowB: 0xbfe4ff,
+          skyTop: 0x01030b, skyBottom: 0x0a1428, auroraA: 0x0e6b52, auroraB: 0x3a1f5c,
+          ui: '#f5c542', uiHot: '#ffe08a',
+        },
+        aurora: {
+          metal: 0x9df5cf, metalEmissive: 0x0d4a36, foliage: 0x06301f, foliageEmissive: 0x03251a,
+          accent: 0xff4fa3, accentEmissive: 0x3a0020, key: 0x66ffc2, rim: 0x3be8b0,
+          star: 0xd6ffe9, starEmissive: 0x35e8a4, snowA: 0xe6fff4, snowB: 0x7ef0c8,
+          skyTop: 0x01060a, skyBottom: 0x04231d, auroraA: 0x0f7a5e, auroraB: 0x1f4f7a,
+          ui: '#3be8b0', uiHot: '#9df5cf',
+        },
+        ice: {
+          metal: 0xcfe9ff, metalEmissive: 0x143a5c, foliage: 0x0a2740, foliageEmissive: 0x061c30,
+          accent: 0x5ac8fa, accentEmissive: 0x06263a, key: 0x9fd8ff, rim: 0xa78bfa,
+          star: 0xeaf6ff, starEmissive: 0x66c8ff, snowA: 0xffffff, snowB: 0x9fd8ff,
+          skyTop: 0x01030c, skyBottom: 0x081a33, auroraA: 0x14507a, auroraB: 0x4a2f7a,
+          ui: '#5ac8fa', uiHot: '#bfe6ff',
+        },
+        crimson: {
+          metal: 0xffc9a3, metalEmissive: 0x5a2010, foliage: 0x2a0a12, foliageEmissive: 0x25060c,
+          accent: 0xff2d55, accentEmissive: 0x4a0010, key: 0xff8a5c, rim: 0xff4fa3,
+          star: 0xffe3b0, starEmissive: 0xff5a3c, snowA: 0xffe9d6, snowB: 0xffb3c8,
+          skyTop: 0x0a0206, skyBottom: 0x2a0812, auroraA: 0x7a1430, auroraB: 0x5c1f4a,
+          ui: '#ff7a6b', uiHot: '#ffc9a3',
+        },
+      }
+
+      const DEFAULTS = {
+        snow: 62, fall: 45, meteor: 40, fw: 45, bloom: 55, star: 55, spin: 35,
+        density: 100, dist: 56, theme: 'champagne', quality: 'std',
+        snowOn: true, meteorOn: true, fwOn: true, autoSpin: true, wire: false,
+        gain: 140, cursorOn: true, dwell: false, swap: false, bones: true,
+      }
+      const P = { ...DEFAULTS }
+
+      const STATE = {
+        mode: 'TREE',
+        focusTarget: null,
+        focusCursor: 0,
+        hand: { detected: false },
+        rotation: { x: 0, y: 0 },
+        sound: true,
+      }
+
+      let scene, camera, renderer, composer, bloomPass, controls
+      let mainGroup, skyGroup, photoMeshGroup
+      const clock = new THREE.Clock()
+      const particleSystem = []
+      let goldMat, greenMat, redMat, candyMat, frameMat, starMat, caneTexture
+      let star, starFlare, starGlow
+      let keyLight, rimLight, innerLight
+      let snow, snowUniforms, dust, dustUniforms
+      let bgUniforms
+      let fireworks, fwGeo, fwUniforms
+      let glowTexture, flareTexture, meteorTexture
+      let handLandmarker, video, webcamCanvas, webcamCtx
+      let rafId = 0
+
+      const _v = new THREE.Vector3()
+      const _dir = new THREE.Vector3()
+      const _up = new THREE.Vector3()
+      const _m4 = new THREE.Matrix4()
+      const focusLocal = new THREE.Vector3()
+      const focusWorld = new THREE.Vector3()
+
+      /* ============================== 音效 ============================== */
+      const Sound = {
+        ctx: null, master: null, noise: null, ready: false, nextChime: 6,
+        unlock() {
+          if (this.ctx) {
+            if (this.ctx.state === 'suspended') this.ctx.resume()
+            return
+          }
+          const AC = window.AudioContext || window.webkitAudioContext
+          if (!AC) return
+          this.ctx = new AC()
+          this.master = this.ctx.createGain()
+          this.master.gain.value = STATE.sound ? 0.3 : 0
+          this.master.connect(this.ctx.destination)
+
+          const len = this.ctx.sampleRate
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate)
+          const d = buf.getChannelData(0)
+          for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1
+          this.noise = buf
+
+          const pad = this.ctx.createGain()
+          pad.gain.value = 0.035
+          const lp = this.ctx.createBiquadFilter()
+          lp.type = 'lowpass'
+          lp.frequency.value = 420
+          pad.connect(lp).connect(this.master)
+          ;[110, 164.81, 220.5].forEach((f, i) => {
+            const o = this.ctx.createOscillator()
+            o.type = 'sine'
+            o.frequency.value = f
+            const g = this.ctx.createGain()
+            g.gain.value = i === 2 ? 0.18 : 0.4
+            const lfo = this.ctx.createOscillator()
+            lfo.frequency.value = 0.05 + i * 0.021
+            const lg = this.ctx.createGain()
+            lg.gain.value = 0.22
+            lfo.connect(lg).connect(g.gain)
+            o.connect(g).connect(pad)
+            o.start()
+            lfo.start()
+          })
+          this.ready = true
+        },
+        setEnabled(on) {
+          STATE.sound = on
+          if (this.master && this.ctx) {
+            const t = this.ctx.currentTime
+            this.master.gain.cancelScheduledValues(t)
+            this.master.gain.setTargetAtTime(on ? 0.3 : 0, t, 0.12)
+          }
+        },
+        env(node, peak, attack, decay) {
+          const t = this.ctx.currentTime
+          const g = this.ctx.createGain()
+          g.gain.setValueAtTime(0.0001, t)
+          g.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t + attack)
+          g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay)
+          node.connect(g)
+          g.connect(this.master)
+          return { g, stop: t + attack + decay + 0.05 }
+        },
+        tone(freq, peak, attack, decay, type = 'sine', slideTo) {
+          if (!this.ready || !STATE.sound) return
+          const o = this.ctx.createOscillator()
+          o.type = type
+          const t = this.ctx.currentTime
+          o.frequency.setValueAtTime(freq, t)
+          if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + attack + decay)
+          const { g, stop } = this.env(o, peak, attack, decay)
+          o.start(t)
+          o.stop(stop)
+          o.onended = () => { o.disconnect(); g.disconnect() }
+        },
+        burstNoise(peak, decay, freq, q = 1, sweepTo) {
+          if (!this.ready || !STATE.sound) return
+          const s = this.ctx.createBufferSource()
+          s.buffer = this.noise
+          s.loop = true
+          const f = this.ctx.createBiquadFilter()
+          f.type = 'bandpass'
+          f.Q.value = q
+          const t = this.ctx.currentTime
+          f.frequency.setValueAtTime(freq, t)
+          if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + decay)
+          s.connect(f)
+          const { g, stop } = this.env(f, peak, 0.008, decay)
+          s.start(t)
+          s.stop(stop)
+          s.onended = () => { s.disconnect(); f.disconnect(); g.disconnect() }
+        },
+        launch() { this.tone(240, 0.05, 0.5, 0.35, 'triangle', 900) },
+        boom() {
+          this.burstNoise(0.34, 0.55, 900, 0.7, 180)
+          this.tone(70, 0.24, 0.01, 0.42, 'sine', 38)
+          for (let i = 0; i < 7; i++) {
+            setTimeout(() => this.burstNoise(0.045, 0.09, 2600 + Math.random() * 2600, 6), 120 + Math.random() * 750)
+          }
+        },
+        whoosh() { this.burstNoise(0.06, 0.7, 2400, 2.2, 420) },
+        chime() {
+          const notes = [523.25, 587.33, 659.25, 783.99, 880, 1046.5]
+          const f = notes[(Math.random() * notes.length) | 0]
+          this.tone(f, 0.055, 0.01, 2.2, 'triangle')
+          this.tone(f * 2.01, 0.02, 0.01, 1.4, 'sine')
+        },
+        click() { this.tone(1320, 0.03, 0.005, 0.09, 'square') },
+        press() { this.tone(880, 0.035, 0.004, 0.07, 'triangle') },
+        release() { this.tone(1560, 0.022, 0.004, 0.06, 'sine') },
+      }
+
+      /* ============================== 貼圖 ============================== */
+      function makeGlowTexture() {
+        const c = document.createElement('canvas')
+        c.width = c.height = 128
+        const x = c.getContext('2d')
+        const g = x.createRadialGradient(64, 64, 0, 64, 64, 64)
+        g.addColorStop(0, 'rgba(255,255,255,1)')
+        g.addColorStop(0.16, 'rgba(255,246,220,0.72)')
+        g.addColorStop(0.42, 'rgba(255,206,120,0.2)')
+        g.addColorStop(1, 'rgba(255,180,60,0)')
+        x.fillStyle = g
+        x.fillRect(0, 0, 128, 128)
+        const t = new THREE.CanvasTexture(c)
+        t.colorSpace = THREE.SRGBColorSpace
+        return t
+      }
+
+      function makeFlareTexture() {
+        const c = document.createElement('canvas')
+        c.width = c.height = 256
+        const x = c.getContext('2d')
+        const g = x.createRadialGradient(128, 128, 0, 128, 128, 96)
+        g.addColorStop(0, 'rgba(255,255,255,0.95)')
+        g.addColorStop(0.1, 'rgba(255,244,214,0.55)')
+        g.addColorStop(0.34, 'rgba(255,206,120,0.14)')
+        g.addColorStop(1, 'rgba(255,180,60,0)')
+        x.fillStyle = g
+        x.fillRect(0, 0, 256, 256)
+        x.globalCompositeOperation = 'lighter'
+        x.translate(128, 128)
+        const ray = (angle, len, w, alpha) => {
+          x.save()
+          x.rotate(angle)
+          const lg = x.createLinearGradient(0, 0, len, 0)
+          lg.addColorStop(0, `rgba(255,248,226,${alpha})`)
+          lg.addColorStop(0.35, `rgba(255,222,150,${alpha * 0.4})`)
+          lg.addColorStop(1, 'rgba(255,190,80,0)')
+          x.fillStyle = lg
+          x.beginPath()
+          x.moveTo(0, -w)
+          x.quadraticCurveTo(len * 0.45, -w * 0.28, len, 0)
+          x.quadraticCurveTo(len * 0.45, w * 0.28, 0, w)
+          x.closePath()
+          x.fill()
+          x.restore()
+        }
+        for (let i = 0; i < 4; i++) ray((i * Math.PI) / 2, 124, 5.5, 0.85)
+        for (let i = 0; i < 4; i++) ray(Math.PI / 4 + (i * Math.PI) / 2, 62, 3, 0.42)
+        const t = new THREE.CanvasTexture(c)
+        t.colorSpace = THREE.SRGBColorSpace
+        return t
+      }
+
+      function makeMeteorTexture() {
+        const c = document.createElement('canvas')
+        c.width = 256
+        c.height = 32
+        const x = c.getContext('2d')
+        const g = x.createLinearGradient(0, 0, 256, 0)
+        g.addColorStop(0, 'rgba(150,200,255,0)')
+        g.addColorStop(0.45, 'rgba(190,225,255,0.22)')
+        g.addColorStop(0.86, 'rgba(235,245,255,0.75)')
+        g.addColorStop(1, 'rgba(255,255,255,1)')
+        x.fillStyle = g
+        x.fillRect(0, 0, 256, 32)
+        x.globalCompositeOperation = 'destination-in'
+        const v = x.createLinearGradient(0, 0, 0, 32)
+        v.addColorStop(0, 'rgba(0,0,0,0)')
+        v.addColorStop(0.5, 'rgba(0,0,0,1)')
+        v.addColorStop(1, 'rgba(0,0,0,0)')
+        x.fillStyle = v
+        x.fillRect(0, 0, 256, 32)
+        const t = new THREE.CanvasTexture(c)
+        t.colorSpace = THREE.SRGBColorSpace
+        return t
+      }
+
+      function createCaneTexture() {
+        const c = document.createElement('canvas')
+        c.width = c.height = 128
+        const x = c.getContext('2d')
+        x.fillStyle = '#fffaf2'
+        x.fillRect(0, 0, 128, 128)
+        x.fillStyle = '#c8102e'
+        x.beginPath()
+        for (let i = -128; i < 256; i += 32) {
+          x.moveTo(i, 0)
+          x.lineTo(i + 32, 128)
+          x.lineTo(i + 16, 128)
+          x.lineTo(i - 16, 0)
+        }
+        x.fill()
+        caneTexture = new THREE.CanvasTexture(c)
+        caneTexture.colorSpace = THREE.SRGBColorSpace
+        caneTexture.wrapS = caneTexture.wrapT = THREE.RepeatWrapping
+        caneTexture.repeat.set(3, 3)
+      }
+
+      /* ============================== 場景 ============================== */
+      function initThree() {
+        const container = document.getElementById('canvas-container')
+        scene = new THREE.Scene()
+        scene.fog = new THREE.FogExp2(0x05070f, 0.0062)
+
+        camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 1200)
+        camera.position.set(0, 3.2, DEFAULTS.dist)
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
+        renderer.setSize(innerWidth, innerHeight)
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75))
+        renderer.toneMapping = THREE.ReinhardToneMapping
+        renderer.toneMappingExposure = 1.85
+        container.appendChild(renderer.domElement)
+
+        controls = new OrbitControls(camera, renderer.domElement)
+        controls.enableDamping = true
+        controls.dampingFactor = 0.065
+        controls.enablePan = false
+        controls.minDistance = 22
+        controls.maxDistance = 110
+        controls.rotateSpeed = 0.55
+        controls.zoomSpeed = 0.75
+        controls.target.set(0, 3.2, 0)
+        controls.maxPolarAngle = Math.PI * 0.86
+        controls.minPolarAngle = Math.PI * 0.12
+
+        mainGroup = new THREE.Group()
+        scene.add(mainGroup)
+        skyGroup = new THREE.Group()
+        scene.add(skyGroup)
+        photoMeshGroup = new THREE.Group()
+        mainGroup.add(photoMeshGroup)
+      }
+
+      function setupEnvironment() {
+        const pmrem = new THREE.PMREMGenerator(renderer)
+        scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+        pmrem.dispose()
+      }
+
+      function setupLights() {
+        scene.add(new THREE.AmbientLight(0xffffff, 0.5))
+        innerLight = new THREE.PointLight(0xffaa00, 2.4, 26)
+        innerLight.position.set(0, 3, 0)
+        mainGroup.add(innerLight)
+
+        keyLight = new THREE.SpotLight(0xffcc66, 1400)
+        keyLight.position.set(30, 42, 40)
+        keyLight.angle = 0.55
+        keyLight.penumbra = 0.6
+        scene.add(keyLight)
+
+        rimLight = new THREE.SpotLight(0x6688ff, 700)
+        rimLight.position.set(-34, 22, -32)
+        rimLight.angle = 0.7
+        rimLight.penumbra = 0.7
+        scene.add(rimLight)
+
+        const fill = new THREE.DirectionalLight(0xffeebb, 0.7)
+        fill.position.set(0, 4, 50)
+        scene.add(fill)
+      }
+
+      function createSky() {
+        bgUniforms = {
+          uTime: { value: 0 },
+          uTop: { value: new THREE.Color(THEMES.champagne.skyTop) },
+          uBottom: { value: new THREE.Color(THEMES.champagne.skyBottom) },
+          uAuroraA: { value: new THREE.Color(THEMES.champagne.auroraA) },
+          uAuroraB: { value: new THREE.Color(THEMES.champagne.auroraB) },
+        }
+        const mat = new THREE.ShaderMaterial({
+          uniforms: bgUniforms,
+          side: THREE.BackSide,
+          depthWrite: false,
+          fog: false,
+          vertexShader: `
+            varying vec3 vDir;
+            void main(){
+              vDir = normalize(position);
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);
+            }`,
+          fragmentShader: `
+            uniform float uTime;
+            uniform vec3 uTop, uBottom, uAuroraA, uAuroraB;
+            varying vec3 vDir;
+            float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+            void main(){
+              float h = clamp(vDir.y * 0.5 + 0.5, 0.0, 1.0);
+              vec3 col = mix(uBottom, uTop, pow(h, 1.15));
+              float b1 = sin(vDir.x * 2.2 + uTime * 0.055) * 0.13 + 0.30;
+              float d1 = vDir.y - b1;
+              float a1 = exp(-d1 * d1 * 42.0) * (0.45 + 0.55 * sin(vDir.x * 3.0 - uTime * 0.1));
+              float b2 = cos(vDir.x * 1.5 - uTime * 0.042) * 0.1 + 0.55;
+              float d2 = vDir.y - b2;
+              float a2 = exp(-d2 * d2 * 70.0) * (0.45 + 0.55 * sin(vDir.x * 2.1 + uTime * 0.075));
+              col += uAuroraA * a1 * 0.22 + uAuroraB * a2 * 0.16;
+              vec2 cell = floor(vDir.xz * 190.0 + vDir.y * 46.0);
+              float s = hash(cell);
+              float tw = step(0.9972, s) * (0.45 + 0.55 * sin(uTime * 1.4 + s * 60.0));
+              col += vec3(0.85, 0.9, 1.0) * tw * 0.55 * smoothstep(-0.15, 0.35, vDir.y);
+              col *= 0.82 + 0.18 * h;
+              gl_FragColor = vec4(col, 1.0);
+            }`,
+        })
+        const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 24), mat)
+        sky.renderOrder = -10
+        scene.add(sky)
+      }
+
+      function setupPostProcessing() {
+        composer = new EffectComposer(renderer)
+        composer.addPass(new RenderPass(scene, camera))
+        bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.6, 0.5, 0.62)
+        bloomPass.threshold = 0.62
+        bloomPass.strength = 0.2 + (P.bloom / 100) * 0.95
+        bloomPass.radius = 0.5
+        composer.addPass(bloomPass)
+        composer.setPixelRatio(renderer.getPixelRatio())
+        composer.setSize(innerWidth, innerHeight)
+      }
+
+      /* ============================== 粒子 ============================== */
+      class Particle {
+        constructor(mesh, type) {
+          this.mesh = mesh
+          this.type = type
+          this.posTree = new THREE.Vector3()
+          this.posScatter = new THREE.Vector3()
+          this.baseScale = mesh.scale.x
+          this.hidden = false
+          const speedMult = type === 'PHOTO' ? 0.3 : 2.0
+          this.spin = new THREE.Vector3(
+            (Math.random() - 0.5) * speedMult,
+            (Math.random() - 0.5) * speedMult,
+            (Math.random() - 0.5) * speedMult
+          )
+          this.calculatePositions()
+        }
+
+        calculatePositions() {
+          const h = CONFIG.particles.treeHeight
+          let t = Math.pow(Math.random(), 0.8)
+          const y = t * h - h / 2
+          const rMax = Math.max(CONFIG.particles.treeRadius * (1 - t), 0.5)
+          const angle = t * 50 * Math.PI + Math.random() * Math.PI
+          const r = rMax * (0.8 + Math.random() * 0.4)
+          this.posTree.set(Math.cos(angle) * r, y, Math.sin(angle) * r)
+
+          const rs = 8 + Math.random() * 12
+          const theta = Math.random() * Math.PI * 2
+          const phi = Math.acos(2 * Math.random() - 1)
+          this.posScatter.set(
+            rs * Math.sin(phi) * Math.cos(theta),
+            rs * Math.sin(phi) * Math.sin(theta),
+            rs * Math.cos(phi)
+          )
+        }
+
+        update(dt, mode, focusMesh, time) {
+          if (this.hidden) {
+            if (this.mesh.visible) this.mesh.visible = false
+            return
+          }
+          if (!this.mesh.visible) this.mesh.visible = true
+
+          const isFocus = mode === 'FOCUS' && this.mesh === focusMesh
+          let target = this.posTree
+          if (mode === 'SCATTER') target = this.posScatter
+          else if (mode === 'FOCUS') target = isFocus ? focusLocal : this.posScatter
+
+          this.mesh.position.lerp(target, Math.min(1, (isFocus ? 9 : 2) * dt))
+
+          if (mode === 'SCATTER' || (mode === 'FOCUS' && !isFocus)) {
+            this.mesh.rotation.x += this.spin.x * dt
+            this.mesh.rotation.y += this.spin.y * dt
+            this.mesh.rotation.z += this.spin.z * dt
+          } else if (mode === 'TREE') {
+            this.mesh.rotation.x += (0 - this.mesh.rotation.x) * Math.min(1, dt)
+            this.mesh.rotation.z += (0 - this.mesh.rotation.z) * Math.min(1, dt)
+            this.mesh.rotation.y += 0.5 * dt
+          }
+          if (isFocus) this.mesh.lookAt(camera.position)
+
+          let s = this.baseScale
+          if (mode === 'SCATTER' && this.type === 'PHOTO') s = this.baseScale * 2.5
+          else if (mode === 'FOCUS') s = isFocus ? 4.5 : this.baseScale * 0.8
+
+          const cur = this.mesh.scale.x
+          this.mesh.scale.setScalar(cur + (s - cur) * Math.min(1, 4 * dt))
+        }
+      }
+
+      function createParticles() {
+        const sphereGeo = new THREE.SphereGeometry(0.5, 20, 16)
+        const boxGeo = new THREE.BoxGeometry(0.55, 0.55, 0.55)
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, -0.5, 0),
+          new THREE.Vector3(0, 0.3, 0),
+          new THREE.Vector3(0.1, 0.5, 0),
+          new THREE.Vector3(0.3, 0.4, 0),
+        ])
+        const candyGeo = new THREE.TubeGeometry(curve, 14, 0.08, 6, false)
+
+        const th = THEMES[P.theme]
+        goldMat = new THREE.MeshStandardMaterial({
+          color: th.metal, metalness: 1, roughness: 0.12, envMapIntensity: 2,
+          emissive: th.metalEmissive, emissiveIntensity: 0.35,
+        })
+        greenMat = new THREE.MeshStandardMaterial({
+          color: th.foliage, metalness: 0.2, roughness: 0.8,
+          emissive: th.foliageEmissive, emissiveIntensity: 0.25,
+        })
+        redMat = new THREE.MeshPhysicalMaterial({
+          color: th.accent, metalness: 0.3, roughness: 0.2, clearcoat: 1,
+          emissive: th.accentEmissive,
+        })
+        candyMat = new THREE.MeshStandardMaterial({ map: caneTexture, roughness: 0.4 })
+        frameMat = new THREE.MeshStandardMaterial({ color: th.metal, metalness: 1, roughness: 0.12 })
+
+        for (let i = 0; i < CONFIG.particles.count; i++) {
+          const rand = Math.random()
+          let mesh, type
+          if (rand < 0.4) { mesh = new THREE.Mesh(boxGeo, greenMat); type = 'BOX' }
+          else if (rand < 0.7) { mesh = new THREE.Mesh(boxGeo, goldMat); type = 'GOLD_BOX' }
+          else if (rand < 0.92) { mesh = new THREE.Mesh(sphereGeo, goldMat); type = 'GOLD_SPHERE' }
+          else if (rand < 0.97) { mesh = new THREE.Mesh(sphereGeo, redMat); type = 'RED' }
+          else { mesh = new THREE.Mesh(candyGeo, candyMat); type = 'CANE' }
+
+          const s = 0.4 + Math.random() * 0.5
+          mesh.scale.setScalar(s)
+          mesh.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6)
+          mainGroup.add(mesh)
+          const p = new Particle(mesh, type)
+          p.index = i
+          particleSystem.push(p)
+        }
+
+        createStar()
+      }
+
+      /* ---------- 樹頂五角星 ---------- */
+      function createStar() {
+        const shape = new THREE.Shape()
+        const spikes = 5
+        const outer = 1.55
+        const inner = 0.6
+        for (let i = 0; i < spikes * 2; i++) {
+          const r = i % 2 === 0 ? outer : inner
+          const a = (i / (spikes * 2)) * Math.PI * 2 + Math.PI / 2
+          const x = Math.cos(a) * r
+          const y = Math.sin(a) * r
+          if (i === 0) shape.moveTo(x, y)
+          else shape.lineTo(x, y)
+        }
+        shape.closePath()
+
+        const geo = new THREE.ExtrudeGeometry(shape, {
+          depth: 0.34, bevelEnabled: true, bevelThickness: 0.13,
+          bevelSize: 0.13, bevelSegments: 3, curveSegments: 2,
+        })
+        geo.center()
+
+        const th = THEMES[P.theme]
+        starMat = new THREE.MeshStandardMaterial({
+          color: th.star, emissive: th.starEmissive, emissiveIntensity: 0.7,
+          metalness: 1, roughness: 0.08, envMapIntensity: 2.4,
+        })
+        star = new THREE.Mesh(geo, starMat)
+        star.position.set(0, CONFIG.particles.treeHeight / 2 + 1.85, 0)
+        mainGroup.add(star)
+
+        starGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTexture, color: 0xffcf7a, transparent: true,
+          blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.34,
+        }))
+        starGlow.scale.setScalar(5.2)
+        star.add(starGlow)
+
+        starFlare = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: flareTexture, color: 0xfff0c4, transparent: true,
+          blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.38,
+        }))
+        starFlare.scale.setScalar(9.5)
+        star.add(starFlare)
+      }
+
+      /* ---------- GPU 金塵 ---------- */
+      function createDust() {
+        const n = CONFIG.particles.dustCount
+        const tree = new Float32Array(n * 3)
+        const scat = new Float32Array(n * 3)
+        const seed = new Float32Array(n)
+        const size = new Float32Array(n)
+        const h = CONFIG.particles.treeHeight
+        for (let i = 0; i < n; i++) {
+          const t = Math.random()
+          const y = t * h - h / 2
+          const rMax = Math.max(CONFIG.particles.treeRadius * (1 - t), 0.6)
+          const a = Math.random() * Math.PI * 2
+          const r = rMax * (0.7 + Math.random() * 0.7)
+          tree[i * 3] = Math.cos(a) * r
+          tree[i * 3 + 1] = y
+          tree[i * 3 + 2] = Math.sin(a) * r
+          const rs = 12 + Math.random() * 22
+          const theta = Math.random() * Math.PI * 2
+          const phi = Math.acos(2 * Math.random() - 1)
+          scat[i * 3] = rs * Math.sin(phi) * Math.cos(theta)
+          scat[i * 3 + 1] = rs * Math.sin(phi) * Math.sin(theta)
+          scat[i * 3 + 2] = rs * Math.cos(phi)
+          seed[i] = Math.random()
+          size[i] = 0.5 + Math.random() * 1.4
+        }
+        const geo = new THREE.BufferGeometry()
+        geo.setAttribute('position', new THREE.BufferAttribute(tree, 3))
+        geo.setAttribute('aScatter', new THREE.BufferAttribute(scat, 3))
+        geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1))
+        geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1))
+        geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 60)
+
+        dustUniforms = {
+          uTime: { value: 0 },
+          uMorph: { value: 0 },
+          uPixelRatio: { value: renderer.getPixelRatio() },
+          uColor: { value: new THREE.Color(0xffeebb) },
+        }
+        const mat = new THREE.ShaderMaterial({
+          uniforms: dustUniforms,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          vertexShader: `
+            attribute vec3 aScatter; attribute float aSeed; attribute float aSize;
+            uniform float uTime, uMorph, uPixelRatio;
+            varying float vA;
+            void main(){
+              float m = smoothstep(0.0, 1.0, uMorph);
+              vec3 p = mix(position, aScatter, m);
+              p.x += sin(uTime * 0.6 + aSeed * 20.0) * 0.5 * m;
+              p.y += cos(uTime * 0.45 + aSeed * 17.0) * 0.5 * m;
+              vec4 mv = modelViewMatrix * vec4(p, 1.0);
+              gl_Position = projectionMatrix * mv;
+              float dist = max(-mv.z, 1.0);
+              gl_PointSize = aSize * uPixelRatio * (150.0 / dist) * (0.7 + 0.5 * sin(uTime * 3.0 + aSeed * 30.0));
+              vA = m * (0.35 + 0.65 * abs(sin(uTime * 2.0 + aSeed * 25.0)));
+            }`,
+          fragmentShader: `
+            uniform vec3 uColor; varying float vA;
+            void main(){
+              float d = length(gl_PointCoord - 0.5);
+              float a = (1.0 - smoothstep(0.05, 0.5, d)) * vA;
+              if (a < 0.01) discard;
+              gl_FragColor = vec4(uColor, a);
+            }`,
+        })
+        dust = new THREE.Points(geo, mat)
+        dust.frustumCulled = false
+        mainGroup.add(dust)
+      }
+
+      /* ---------- 雪花 ---------- */
+      function createSnow() {
+        const n = CONFIG.snowMax
+        const pos = new Float32Array(n * 3)
+        const seed = new Float32Array(n)
+        const size = new Float32Array(n)
+        const speed = new Float32Array(n)
+        for (let i = 0; i < n; i++) {
+          pos[i * 3] = (Math.random() - 0.5) * 190
+          pos[i * 3 + 1] = (Math.random() - 0.5) * 130
+          pos[i * 3 + 2] = -90 + Math.random() * 130
+          seed[i] = Math.random()
+          size[i] = 0.6 + Math.pow(Math.random(), 2) * 3.4
+          speed[i] = 0.45 + Math.random() * 1.1
+        }
+        const geo = new THREE.BufferGeometry()
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+        geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1))
+        geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1))
+        geo.setAttribute('aSpeed', new THREE.BufferAttribute(speed, 1))
+        geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 200)
+        geo.setDrawRange(0, Math.floor((n * P.snow) / 100))
+
+        const th = THEMES[P.theme]
+        snowUniforms = {
+          uTime: { value: 0 },
+          uPixelRatio: { value: renderer.getPixelRatio() },
+          uFall: { value: 2 + (P.fall / 100) * 14 },
+          uSway: { value: 2.4 },
+          uOpacity: { value: 0.95 },
+          uColorA: { value: new THREE.Color(th.snowA) },
+          uColorB: { value: new THREE.Color(th.snowB) },
+        }
+        const mat = new THREE.ShaderMaterial({
+          uniforms: snowUniforms,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          vertexShader: `
+            attribute float aSeed; attribute float aSize; attribute float aSpeed;
+            uniform float uTime, uPixelRatio, uFall, uSway, uOpacity;
+            varying float vA; varying float vSeed;
+            void main(){
+              vec3 p = position;
+              p.y = mod(p.y - uTime * uFall * aSpeed + 65.0, 130.0) - 65.0;
+              p.x += sin(uTime * 0.4 * aSpeed + aSeed * 6.2831) * uSway;
+              p.z += cos(uTime * 0.31 * aSpeed + aSeed * 6.2831) * uSway * 0.7;
+              vec4 mv = modelViewMatrix * vec4(p, 1.0);
+              gl_Position = projectionMatrix * mv;
+              float dist = max(-mv.z, 1.0);
+              gl_PointSize = aSize * uPixelRatio * (240.0 / dist);
+              vA = uOpacity * (1.0 - smoothstep(60.0, 230.0, dist)) * (0.5 + 0.5 * sin(uTime * 1.6 + aSeed * 12.0));
+              vSeed = aSeed;
+            }`,
+          fragmentShader: `
+            uniform vec3 uColorA, uColorB;
+            varying float vA; varying float vSeed;
+            void main(){
+              vec2 uv = gl_PointCoord - 0.5;
+              float d = length(uv);
+              float core = 1.0 - smoothstep(0.04, 0.5, d);
+              float ang = atan(uv.y, uv.x);
+              float arms = 0.6 + 0.4 * pow(abs(cos(ang * 3.0)), 6.0);
+              float a = core * mix(1.0, arms, 0.4) * vA;
+              if (a < 0.008) discard;
+              gl_FragColor = vec4(mix(uColorA, uColorB, vSeed), a);
+            }`,
+        })
+        snow = new THREE.Points(geo, mat)
+        snow.frustumCulled = false
+        skyGroup.add(snow)
+      }
+
+      /* ---------- 流星 ---------- */
+      const meteors = []
+      let meteorTimer = 3
+      function createMeteors() {
+        const geo = new THREE.PlaneGeometry(1, 1)
+        for (let i = 0; i < CONFIG.meteorPool; i++) {
+          const mat = new THREE.MeshBasicMaterial({
+            map: meteorTexture, transparent: true, blending: THREE.AdditiveBlending,
+            depthWrite: false, opacity: 0, side: THREE.DoubleSide, fog: false,
+          })
+          const mesh = new THREE.Mesh(geo, mat)
+          mesh.visible = false
+          mesh.frustumCulled = false
+          skyGroup.add(mesh)
+          const head = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: glowTexture, color: 0xdfefff, transparent: true,
+            blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, fog: false,
+          }))
+          head.scale.setScalar(4.6)
+          head.visible = false
+          skyGroup.add(head)
+          meteors.push({ mesh, head, active: false, pos: new THREE.Vector3(), dir: new THREE.Vector3(), speed: 0, life: 0, max: 1, len: 20 })
+        }
+      }
+
+      function spawnMeteor() {
+        const m = meteors.find((x) => !x.active)
+        if (!m) return
+        const fromLeft = Math.random() < 0.5
+        const z = -70 + Math.random() * 60
+        m.pos.set(fromLeft ? -95 : 95, 34 + Math.random() * 34, z)
+        m.dir.set(fromLeft ? 1 : -1, -0.42 - Math.random() * 0.4, (Math.random() - 0.5) * 0.12).normalize()
+        m.speed = 62 + Math.random() * 60
+        m.max = 1.5 + Math.random() * 1.1
+        m.life = m.max
+        m.len = 16 + Math.random() * 26
+        m.active = true
+        m.mesh.visible = true
+        m.head.visible = true
+        Sound.whoosh()
+      }
+
+      const _camDir = new THREE.Vector3()
+      function updateMeteors(dt) {
+        if (P.meteorOn && P.meteor > 0) {
+          meteorTimer -= dt
+          if (meteorTimer <= 0) {
+            spawnMeteor()
+            const base = 15 - (P.meteor / 100) * 13.4
+            meteorTimer = base * (0.55 + Math.random() * 0.9)
+          }
+        }
+        for (const m of meteors) {
+          if (!m.active) continue
+          m.life -= dt
+          if (m.life <= 0) {
+            m.active = false
+            m.mesh.visible = false
+            m.head.visible = false
+            continue
+          }
+          m.pos.addScaledVector(m.dir, m.speed * dt)
+          const k = m.life / m.max
+          const fade = Math.sin(Math.min(1, k * 1.15) * Math.PI) * 1.15
+          m.mesh.material.opacity = Math.min(1, fade)
+          m.head.material.opacity = Math.min(1, fade * 0.9)
+
+          m.mesh.position.copy(m.pos).addScaledVector(m.dir, -m.len * 0.5)
+          m.head.position.copy(m.pos)
+
+          _camDir.copy(m.dir).transformDirection(camera.matrixWorldInverse)
+          const angle = Math.atan2(_camDir.y, _camDir.x)
+          m.mesh.quaternion.copy(camera.quaternion)
+          m.mesh.rotateZ(angle)
+          m.mesh.scale.set(m.len, 1.9 + m.len * 0.05, 1)
+        }
+      }
+
+      /* ---------- 煙花 ---------- */
+      const FW = CONFIG.fwMax
+      const fwPos = new Float32Array(FW * 3)
+      const fwCol = new Float32Array(FW * 3)
+      const fwAlpha = new Float32Array(FW)
+      const fwSize = new Float32Array(FW)
+      const fwVel = new Float32Array(FW * 3)
+      const fwLife = new Float32Array(FW)
+      const fwMax = new Float32Array(FW)
+      const fwTwinkle = new Float32Array(FW)
+      let fwCursor = 0
+      let fwActive = 0
+      let fwWasActive = false
+      const shells = []
+      const flashes = []
+      let fwTimer = 2.4
+      const FW_COLORS = [0xffd166, 0xff3b5c, 0x5ac8fa, 0x3be8b0, 0xff4fa3, 0xa78bfa, 0xfff3c4]
+      const _c = new THREE.Color()
+
+      function createFireworks() {
+        fwGeo = new THREE.BufferGeometry()
+        fwGeo.setAttribute('position', new THREE.BufferAttribute(fwPos, 3))
+        fwGeo.setAttribute('aColor', new THREE.BufferAttribute(fwCol, 3))
+        fwGeo.setAttribute('aAlpha', new THREE.BufferAttribute(fwAlpha, 1))
+        fwGeo.setAttribute('aSize', new THREE.BufferAttribute(fwSize, 1))
+        fwGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 220)
+        fwUniforms = { uPixelRatio: { value: renderer.getPixelRatio() } }
+        const mat = new THREE.ShaderMaterial({
+          uniforms: fwUniforms,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          vertexShader: `
+            attribute vec3 aColor; attribute float aAlpha; attribute float aSize;
+            uniform float uPixelRatio;
+            varying vec3 vC; varying float vA;
+            void main(){
+              vC = aColor; vA = aAlpha;
+              vec4 mv = modelViewMatrix * vec4(position, 1.0);
+              gl_Position = projectionMatrix * mv;
+              gl_PointSize = aSize * uPixelRatio * (260.0 / max(-mv.z, 1.0));
+            }`,
+          fragmentShader: `
+            varying vec3 vC; varying float vA;
+            void main(){
+              if (vA <= 0.001) discard;
+              float d = length(gl_PointCoord - 0.5);
+              float core = 1.0 - smoothstep(0.02, 0.5, d);
+              float hot = 1.0 - smoothstep(0.0, 0.1, d);
+              vec3 col = mix(vC, vec3(1.0), hot * 0.42);
+              gl_FragColor = vec4(col, core * vA);
+            }`,
+        })
+        fireworks = new THREE.Points(fwGeo, mat)
+        fireworks.frustumCulled = false
+        skyGroup.add(fireworks)
+
+        for (let i = 0; i < 3; i++) {
+          const s = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: glowTexture, transparent: true, blending: THREE.AdditiveBlending,
+            depthWrite: false, opacity: 0, fog: false,
+          }))
+          s.visible = false
+          skyGroup.add(s)
+          flashes.push({ sprite: s, life: 0, max: 0.5 })
+        }
+      }
+
+      function emit(x, y, z, vx, vy, vz, color, life, size, twinkle) {
+        const i = fwCursor
+        fwCursor = (fwCursor + 1) % FW
+        fwPos[i * 3] = x; fwPos[i * 3 + 1] = y; fwPos[i * 3 + 2] = z
+        fwVel[i * 3] = vx; fwVel[i * 3 + 1] = vy; fwVel[i * 3 + 2] = vz
+        _c.set(color)
+        fwCol[i * 3] = _c.r; fwCol[i * 3 + 1] = _c.g; fwCol[i * 3 + 2] = _c.b
+        fwLife[i] = life
+        fwMax[i] = life
+        fwSize[i] = size
+        fwAlpha[i] = 1
+        fwTwinkle[i] = twinkle
+      }
+
+      function launchShell() {
+        const x = (Math.random() - 0.5) * 100
+        const z = -62 + Math.random() * 46
+        shells.push({
+          x, y: -34, z,
+          vy: 26 + Math.random() * 12,
+          target: 6 + Math.random() * 20,
+          color: FW_COLORS[(Math.random() * FW_COLORS.length) | 0],
+          color2: FW_COLORS[(Math.random() * FW_COLORS.length) | 0],
+          pattern: ['sphere', 'ring', 'palm', 'double'][(Math.random() * 4) | 0],
+        })
+        Sound.launch()
+      }
+
+      function burst(s) {
+        const n = s.pattern === 'palm' ? 130 : 190 + ((Math.random() * 70) | 0)
+        const power = s.pattern === 'palm' ? 15 + Math.random() * 6 : 9 + Math.random() * 8
+        const tilt = Math.random() * Math.PI
+        for (let i = 0; i < n; i++) {
+          let vx, vy, vz
+          if (s.pattern === 'ring') {
+            const a = (i / n) * Math.PI * 2 + Math.random() * 0.05
+            const sp = power * (0.94 + Math.random() * 0.12)
+            vx = Math.cos(a) * sp
+            vy = Math.sin(a) * sp * Math.cos(tilt)
+            vz = Math.sin(a) * sp * Math.sin(tilt)
+          } else {
+            const theta = Math.random() * Math.PI * 2
+            const phi = Math.acos(2 * Math.random() - 1)
+            const sp = power * (0.55 + Math.random() * 0.6)
+            vx = sp * Math.sin(phi) * Math.cos(theta)
+            vy = sp * Math.sin(phi) * Math.sin(theta)
+            vz = sp * Math.cos(phi)
+          }
+          const col = s.pattern === 'double' && i % 2 ? s.color2 : s.color
+          const life = s.pattern === 'palm' ? 1.9 + Math.random() * 1.1 : 1.2 + Math.random() * 1.1
+          emit(s.x, s.y, s.z, vx, vy, vz, col, life, 2.4 + Math.random() * 3.0, Math.random() < 0.35 ? 1 : 0)
+        }
+        const f = flashes.find((x) => x.life <= 0)
+        if (f) {
+          f.sprite.position.set(s.x, s.y, s.z)
+          f.sprite.material.color.set(s.color)
+          f.sprite.visible = true
+          f.life = f.max = 0.45
+        }
+        Sound.boom()
+      }
+
+      function updateFireworks(dt, time) {
+        if (P.fwOn && P.fw > 0) {
+          fwTimer -= dt
+          if (fwTimer <= 0) {
+            launchShell()
+            if (Math.random() < 0.28) setTimeout(launchShell, 260 + Math.random() * 420)
+            const base = 14 - (P.fw / 100) * 12
+            fwTimer = base * (0.6 + Math.random() * 0.9)
+          }
+        }
+
+        for (let i = shells.length - 1; i >= 0; i--) {
+          const s = shells[i]
+          s.y += s.vy * dt
+          s.vy -= 5 * dt
+          emit(s.x, s.y, s.z, (Math.random() - 0.5) * 1.2, -1.5 - Math.random(), (Math.random() - 0.5) * 1.2, 0xffcf8a, 0.32, 1.5, 0)
+          emit(s.x, s.y, s.z, 0, 0, 0, 0xfff0c0, 0.09, 3.2, 0)
+          if (s.y >= s.target || s.vy <= 2) {
+            burst(s)
+            shells.splice(i, 1)
+          }
+        }
+
+        fwActive = 0
+        const drag = Math.max(0, 1 - 1.15 * dt)
+        for (let i = 0; i < FW; i++) {
+          if (fwLife[i] <= 0) {
+            if (fwAlpha[i] !== 0) fwAlpha[i] = 0
+            continue
+          }
+          fwLife[i] -= dt
+          if (fwLife[i] <= 0) { fwAlpha[i] = 0; continue }
+          fwActive++
+          const i3 = i * 3
+          fwVel[i3] *= drag
+          fwVel[i3 + 1] = fwVel[i3 + 1] * drag - 9.2 * dt
+          fwVel[i3 + 2] *= drag
+          fwPos[i3] += fwVel[i3] * dt
+          fwPos[i3 + 1] += fwVel[i3 + 1] * dt
+          fwPos[i3 + 2] += fwVel[i3 + 2] * dt
+          const k = fwLife[i] / fwMax[i]
+          let a = Math.pow(k, 0.65)
+          if (fwTwinkle[i] > 0) a *= 0.35 + 0.65 * Math.abs(Math.sin(time * 22 + i))
+          fwAlpha[i] = a
+        }
+        if (fwActive > 0 || fwWasActive) {
+          fwGeo.attributes.position.needsUpdate = true
+          fwGeo.attributes.aAlpha.needsUpdate = true
+          fwGeo.attributes.aColor.needsUpdate = true
+          fwGeo.attributes.aSize.needsUpdate = true
+        }
+        fwWasActive = fwActive > 0
+
+        for (const f of flashes) {
+          if (f.life <= 0) continue
+          f.life -= dt
+          if (f.life <= 0) { f.sprite.visible = false; f.sprite.material.opacity = 0; continue }
+          const k = 1 - f.life / f.max
+          f.sprite.scale.setScalar(6 + k * 34)
+          f.sprite.material.opacity = Math.max(0, (1 - k) * 0.85)
+        }
+      }
+
+      /* ============================== 照片 ============================== */
+      function cardTexture(draw) {
+        const c = document.createElement('canvas')
+        c.width = c.height = 512
+        const x = c.getContext('2d')
+        draw(x, c)
+        const t = new THREE.CanvasTexture(c)
+        t.colorSpace = THREE.SRGBColorSpace
+        t.anisotropy = 4
+        return t
+      }
+
+      function cardBase(x, bg1, bg2) {
+        const g = x.createLinearGradient(0, 0, 512, 512)
+        g.addColorStop(0, bg1)
+        g.addColorStop(1, bg2)
+        x.fillStyle = g
+        x.fillRect(0, 0, 512, 512)
+        x.strokeStyle = '#eebb66'
+        x.lineWidth = 10
+        x.strokeRect(22, 22, 468, 468)
+        x.strokeStyle = 'rgba(238,187,102,0.4)'
+        x.lineWidth = 2
+        x.strokeRect(40, 40, 432, 432)
+      }
+
+      function createDefaultPhotos() {
+        addPhotoToScene(cardTexture((x) => {
+          cardBase(x, '#0a1526', '#050a14')
+          x.fillStyle = '#fceea7'
+          x.textAlign = 'center'
+          x.font = '600 62px "Noto Serif TC", serif'
+          x.fillText('聖誕快樂', 256, 236)
+          x.font = '400 30px Cinzel, serif'
+          x.fillStyle = '#eebb66'
+          x.fillText('MERRY CHRISTMAS', 256, 296)
+          x.strokeStyle = 'rgba(238,187,102,0.55)'
+          x.lineWidth = 2
+          x.beginPath(); x.moveTo(150, 330); x.lineTo(362, 330); x.stroke()
+          x.font = '300 26px "Noto Serif TC", serif'
+          x.fillStyle = 'rgba(252,238,167,0.75)'
+          x.fillText('願你被溫柔以待', 256, 378)
+        }))
+
+        addPhotoToScene(cardTexture((x) => {
+          cardBase(x, '#071a14', '#03100c')
+          x.save()
+          x.translate(256, 256)
+          x.strokeStyle = '#bfe9ff'
+          x.lineCap = 'round'
+          for (let i = 0; i < 6; i++) {
+            x.rotate(Math.PI / 3)
+            x.lineWidth = 7
+            x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -160); x.stroke()
+            x.lineWidth = 5
+            for (const d of [-52, -96, -134]) {
+              x.beginPath(); x.moveTo(0, d); x.lineTo(-30, d - 28); x.stroke()
+              x.beginPath(); x.moveTo(0, d); x.lineTo(30, d - 28); x.stroke()
+            }
+          }
+          x.fillStyle = '#fceea7'
+          x.beginPath(); x.arc(0, 0, 15, 0, Math.PI * 2); x.fill()
+          x.restore()
+        }))
+
+        addPhotoToScene(cardTexture((x) => {
+          cardBase(x, '#0b1a12', '#040c08')
+          x.fillStyle = '#1f7a4d'
+          for (let i = 0; i < 4; i++) {
+            const w = 70 + i * 46
+            const y = 150 + i * 62
+            x.beginPath()
+            x.moveTo(256, y - 74)
+            x.lineTo(256 + w, y + 34)
+            x.lineTo(256 - w, y + 34)
+            x.closePath()
+            x.fill()
+          }
+          x.fillStyle = '#6b4423'
+          x.fillRect(238, 398, 36, 44)
+          x.fillStyle = '#ffd166'
+          const cx = 256, cy = 108
+          x.beginPath()
+          for (let i = 0; i < 10; i++) {
+            const r = i % 2 === 0 ? 34 : 14
+            const a = (i / 10) * Math.PI * 2 - Math.PI / 2
+            const px = cx + Math.cos(a) * r
+            const py = cy + Math.sin(a) * r
+            i === 0 ? x.moveTo(px, py) : x.lineTo(px, py)
+          }
+          x.closePath()
+          x.fill()
+          const dots = [[210, 210], [300, 232], [246, 286], [180, 300], [330, 320], [270, 356], [200, 356]]
+          dots.forEach((d, i) => {
+            x.fillStyle = i % 2 ? '#ff4d5e' : '#fceea7'
+            x.beginPath(); x.arc(d[0], d[1], 9, 0, Math.PI * 2); x.fill()
+          })
+        }))
+
+        addPhotoToScene(cardTexture((x) => {
+          cardBase(x, '#1a0710', '#0a0308')
+          x.fillStyle = '#c8102e'
+          x.fillRect(150, 210, 212, 176)
+          x.fillStyle = '#e63950'
+          x.fillRect(150, 210, 212, 34)
+          x.fillStyle = '#ffd166'
+          x.fillRect(238, 210, 36, 176)
+          x.fillRect(150, 282, 212, 30)
+          x.strokeStyle = '#ffd166'
+          x.lineWidth = 13
+          x.lineCap = 'round'
+          x.beginPath()
+          x.moveTo(256, 208)
+          x.bezierCurveTo(232, 168, 186, 164, 196, 190)
+          x.bezierCurveTo(202, 208, 234, 210, 256, 208)
+          x.stroke()
+          x.beginPath()
+          x.moveTo(256, 208)
+          x.bezierCurveTo(280, 168, 326, 164, 316, 190)
+          x.bezierCurveTo(310, 208, 278, 210, 256, 208)
+          x.stroke()
+          x.fillStyle = '#ffe9a8'
+          x.beginPath(); x.arc(256, 208, 11, 0, Math.PI * 2); x.fill()
+          x.fillStyle = '#fceea7'
+          x.textAlign = 'center'
+          x.font = '600 44px Cinzel, serif'
+          x.fillText('2026', 256, 444)
+        }))
+      }
+
+      function addPhotoToScene(texture) {
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.4, 0.05), frameMat)
+        const photo = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.2, 1.2),
+          new THREE.MeshBasicMaterial({ map: texture, toneMapped: true })
+        )
+        photo.position.z = 0.04
+        const group = new THREE.Group()
+        group.add(frame)
+        group.add(photo)
+        group.scale.setScalar(0.8)
+        photoMeshGroup.add(group)
+        particleSystem.push(new Particle(group, 'PHOTO'))
+        if (!document.getElementById('photo-manager').classList.contains('hidden')) updatePhotoGrid()
+      }
+
+      function handleImageUpload(e) {
+        const files = Array.from(e.target.files || [])
+        e.target.value = ''
+        if (!files.length) return
+        let added = 0
+        files.forEach((f) => {
+          const reader = new FileReader()
+          reader.onload = (ev) => {
+            new THREE.TextureLoader().load(ev.target.result, (t) => {
+              t.colorSpace = THREE.SRGBColorSpace
+              t.anisotropy = 4
+              addPhotoToScene(t)
+              added++
+              if (added === files.length) showToast(`已掛上 ${added} 張照片`, null)
+            })
+          }
+          reader.readAsDataURL(f)
+        })
+      }
+
+      /* ============================== 照片管理 ============================== */
+      let pendingUndo = null
+      let toastTimer = 0
+
+      function showToast(msg, action) {
+        const el = document.getElementById('toast')
+        document.getElementById('toast-msg').textContent = msg
+        const btn = document.getElementById('toast-action')
+        if (action) {
+          btn.style.display = ''
+          btn.onclick = () => { action(); hideToast() }
+        } else {
+          btn.style.display = 'none'
+          btn.onclick = null
+        }
+        el.classList.add('show')
+        clearTimeout(toastTimer)
+        toastTimer = setTimeout(hideToast, action ? 7000 : 2600)
+      }
+      function hideToast() {
+        document.getElementById('toast').classList.remove('show')
+      }
+
+      function photoThumb(particle) {
+        const mesh = particle.mesh.children[1]
+        const tex = mesh && mesh.material && mesh.material.map
+        if (!tex || !tex.image) return ''
+        const img = tex.image
+        if (img instanceof HTMLCanvasElement) return img.toDataURL('image/png')
+        return img.currentSrc || img.src || ''
+      }
+
+      function updatePhotoGrid() {
+        const grid = document.getElementById('photo-grid')
+        grid.textContent = ''
+        const photos = particleSystem.filter((p) => p.type === 'PHOTO')
+        document.getElementById('manager-count').textContent = `樹上共有 ${photos.length} 張照片`
+
+        if (!photos.length) {
+          const empty = document.createElement('div')
+          empty.className = 'mgr-empty'
+          empty.textContent = '尚未加入照片 · 按「＋ 新增照片」把回憶掛上樹'
+          grid.appendChild(empty)
+          return
+        }
+
+        photos.forEach((p, i) => {
+          const item = document.createElement('div')
+          item.className = 'photo-item'
+          const img = document.createElement('img')
+          img.alt = `照片 ${i + 1}`
+          img.src = photoThumb(p)
+          const idx = document.createElement('span')
+          idx.className = 'idx'
+          idx.textContent = `#${i + 1}`
+          const del = document.createElement('button')
+          del.className = 'delete-btn'
+          del.type = 'button'
+          del.title = '刪除這張照片'
+          del.textContent = '×'
+          del.addEventListener('click', () => deletePhoto(p))
+          item.append(img, idx, del)
+          grid.appendChild(item)
+        })
+      }
+
+      function disposePending() {
+        if (!pendingUndo) return
+        const g = pendingUndo.particle.mesh
+        g.children.forEach((c) => {
+          if (c.geometry) c.geometry.dispose()
+          if (c.material) {
+            if (c.material.map && c.material !== frameMat) c.material.map.dispose()
+            if (c.material !== frameMat) c.material.dispose()
+          }
+        })
+        pendingUndo = null
+      }
+
+      function deletePhoto(particle) {
+        disposePending()
+        photoMeshGroup.remove(particle.mesh)
+        const i = particleSystem.indexOf(particle)
+        if (i > -1) particleSystem.splice(i, 1)
+        if (STATE.focusTarget === particle.mesh) {
+          STATE.focusTarget = null
+          setMode('TREE')
+        }
+        pendingUndo = { particle }
+        updatePhotoGrid()
+        Sound.click()
+        showToast('已移除一張照片', () => {
+          if (!pendingUndo) return
+          photoMeshGroup.add(pendingUndo.particle.mesh)
+          particleSystem.push(pendingUndo.particle)
+          pendingUndo = null
+          updatePhotoGrid()
+        })
+        setTimeout(() => { if (pendingUndo && pendingUndo.particle === particle) disposePending() }, 7200)
+      }
+
+      /* ============================== 手勢 ============================== */
+      function setCamStatus(text, kind) {
+        document.getElementById('chip-cam').textContent = text
+        const dot = document.getElementById('cam-dot')
+        dot.className = 'dot' + (kind ? ' ' + kind : '')
+      }
+
+      async function initMediaPipe() {
+        video = document.getElementById('webcam')
+        webcamCanvas = document.getElementById('webcam-preview')
+        webcamCtx = webcamCanvas.getContext('2d')
+        webcamCanvas.width = 202
+        webcamCanvas.height = 120
+
+        if (!navigator.mediaDevices?.getUserMedia) {
+          setCamStatus('鏡頭不可用', 'warn')
+          return
+        }
+        let stream
+        try {
+          stream = await Promise.race([
+            navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } }),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 9000)),
+          ])
+        } catch (err) {
+          const denied = err && err.name === 'NotAllowedError'
+          setCamStatus(denied ? '鏡頭未授權' : '鏡頭未開啟', 'warn')
+          document.getElementById('webcam-off').innerHTML =
+            (denied ? '鏡頭未授權' : '鏡頭未開啟') + '<br />可用右側控制台操作'
+          return
+        }
+        video.srcObject = stream
+        video.muted = true
+        try { await video.play() } catch (e) { /* 自動播放限制 */ }
+        document.getElementById('webcam-off').style.display = 'none'
+        setCamStatus('手勢追蹤中', 'ok')
+
+        try {
+          const vision = await FilesetResolver.forVisionTasks(
+            'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm'
+          )
+          const opts = (delegate) => ({
+            baseOptions: {
+              modelAssetPath:
+                'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
+              delegate,
+            },
+            runningMode: 'VIDEO',
+            numHands: 2,
+          })
+          try {
+            handLandmarker = await HandLandmarker.createFromOptions(vision, opts('GPU'))
+          } catch (e) {
+            handLandmarker = await HandLandmarker.createFromOptions(vision, opts('CPU'))
+          }
+        } catch (e) {
+          setCamStatus('手勢模型載入失敗', 'warn')
+        }
+      }
+
+      const HAND_LINKS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]]
+      const POSE_LABEL = { FIST: '握拳', OPEN: '張開', PINCH: '捏夾', POINT: '指出', V: '比 V', THREE: '三指', OTHER: '追蹤中' }
+      const clamp = THREE.MathUtils.clamp
+      let lastVideoTime = -1
+      let lastDetect = 0
+
+      const G = {
+        hands: [], pointer: null, scene: null,
+        prevPinch: { L: false, R: false },
+        cur: { x: 0, y: 0, tx: 0, ty: 0, visible: false },
+        pressed: false, pressTime: 0, pressMoved: 0,
+        dragSlider: null, orbiting: false,
+        hoverEl: null, dwellT: 0, dwellArmed: true,
+        lastX: 0, lastY: 0, hoverTick: 0,
+        scenePose: null, scenePalm: null,
+        action: '', actionT: 0,
+      }
+
+      function setAction(text) {
+        G.action = text
+        G.actionT = 1.4
+        const chip = document.getElementById('chip-act')
+        chip.style.display = ''
+        document.getElementById('act-val').textContent = text
+      }
+
+      function d2(a, b) { return Math.hypot(a.x - b.x, a.y - b.y) }
+
+      function parseHand(lm, label) {
+        const wrist = lm[0], palm = lm[9]
+        const scale = Math.max(d2(wrist, palm), 0.001)
+        const ext = [[8, 6], [12, 10], [16, 14], [20, 18]].map(
+          ([tip, pip]) => d2(lm[tip], wrist) > d2(lm[pip], wrist) * 1.12
+        )
+        const count = ext.filter(Boolean).length
+        const pinch = d2(lm[4], lm[8]) / scale
+        const th = G.prevPinch[label] ? 0.6 : 0.42
+        let pose
+        if (count === 0) pose = 'FIST'
+        else if (pinch < th) pose = 'PINCH'
+        else if (count === 4) pose = 'OPEN'
+        else if (count === 1 && ext[0]) pose = 'POINT'
+        else if (count === 2 && ext[0] && ext[1]) pose = 'V'
+        else if (count === 3) pose = 'THREE'
+        else pose = 'OTHER'
+        G.prevPinch[label] = pose === 'PINCH'
+        return { label, lm, pose, ext, tip: lm[8], palm }
+      }
+
+      function updateHand(time) {
+        if (!video || video.readyState < 2) return
+        if (time - lastDetect < 0.05) return
+        lastDetect = time
+
+        webcamCtx.drawImage(video, 0, 0, webcamCanvas.width, webcamCanvas.height)
+        if (!handLandmarker || video.currentTime === lastVideoTime) return
+        lastVideoTime = video.currentTime
+        let result
+        try {
+          result = handLandmarker.detectForVideo(video, performance.now())
+        } catch (e) { return }
+
+        const lms = result.landmarks || []
+        const hd = result.handedness || result.handednesses || []
+        const hands = []
+        lms.forEach((lm, i) => {
+          const raw = hd[i] && hd[i][0] ? hd[i][0].categoryName : i === 0 ? 'Right' : 'Left'
+          let label = raw === 'Left' ? 'R' : 'L'
+          if (P.swap) label = label === 'L' ? 'R' : 'L'
+          if (hands.some((h) => h.label === label)) label = label === 'L' ? 'R' : 'L'
+          hands.push(parseHand(lm, label))
+        })
+        G.hands = hands
+        STATE.hand.detected = hands.length > 0
+
+        if (P.bones) {
+          webcamCtx.save()
+          hands.forEach((h) => {
+            const col = h.label === 'L' ? 'rgba(245,197,66,0.9)' : 'rgba(90,200,250,0.9)'
+            webcamCtx.strokeStyle = col
+            webcamCtx.lineWidth = 1.5
+            HAND_LINKS.forEach(([a, b]) => {
+              webcamCtx.beginPath()
+              webcamCtx.moveTo(h.lm[a].x * webcamCanvas.width, h.lm[a].y * webcamCanvas.height)
+              webcamCtx.lineTo(h.lm[b].x * webcamCanvas.width, h.lm[b].y * webcamCanvas.height)
+              webcamCtx.stroke()
+            })
+            webcamCtx.fillStyle = h.label === 'L' ? '#fceea7' : '#d6f2ff'
+            h.lm.forEach((p) => {
+              webcamCtx.beginPath()
+              webcamCtx.arc(p.x * webcamCanvas.width, p.y * webcamCanvas.height, 1.7, 0, Math.PI * 2)
+              webcamCtx.fill()
+            })
+            webcamCtx.fillStyle = col
+            webcamCtx.beginPath()
+            webcamCtx.arc(h.tip.x * webcamCanvas.width, h.tip.y * webcamCanvas.height, 3.4, 0, Math.PI * 2)
+            webcamCtx.fill()
+          })
+          webcamCtx.restore()
+        }
+
+        for (const side of ['L', 'R']) {
+          const cell = document.getElementById('cell-' + side)
+          const h = hands.find((x) => x.label === side)
+          cell.classList.toggle('live', !!h)
+          cell.querySelector('.hp').textContent = h ? POSE_LABEL[h.pose] : '未偵測'
+        }
+        setCamStatus(hands.length ? `手勢 · ${hands.length} 手` : '手勢追蹤中', 'ok')
+        resolveRoles()
+        applySceneGesture()
+      }
+
+      function resolveRoles() {
+        G.pointer = null
+        G.scene = null
+        const hs = G.hands
+        if (hs.length >= 2) {
+          G.pointer = hs.find((h) => h.label === 'R') || null
+          G.scene = hs.find((h) => h.label === 'L') || null
+        } else if (hs.length === 1) {
+          const h = hs[0]
+          if (h.pose === 'POINT' || h.pose === 'PINCH' || h.pose === 'OPEN') G.pointer = h
+          if (h.pose === 'FIST' || h.pose === 'OPEN' || h.pose === 'V' || h.pose === 'THREE') G.scene = h
+        }
+      }
+
+      const _sph = new THREE.Spherical()
+      function orbitBy(dTheta, dPhi) {
+        _v.copy(camera.position).sub(controls.target)
+        _sph.setFromVector3(_v)
+        _sph.theta -= dTheta
+        _sph.phi = clamp(_sph.phi - dPhi, controls.minPolarAngle, controls.maxPolarAngle)
+        _v.setFromSpherical(_sph)
+        camera.position.copy(controls.target).add(_v)
+      }
+      function zoomBy(factor) {
+        _v.copy(camera.position).sub(controls.target)
+        const r = clamp(_v.length() * factor, controls.minDistance, controls.maxDistance)
+        _v.setLength(r)
+        camera.position.copy(controls.target).add(_v)
+      }
+
+      function applySceneGesture() {
+        const h = G.scene
+        if (!h) { G.scenePose = null; G.scenePalm = null; return }
+        const entering = G.scenePose !== h.pose
+        if (h.pose === 'FIST') {
+          if (STATE.mode !== 'TREE') { setMode('TREE'); setAction('聚合樹形'); Sound.click() }
+        } else if (h.pose === 'OPEN') {
+          if (STATE.mode !== 'SCATTER') { setMode('SCATTER'); setAction('粒子散開'); Sound.click() }
+        } else if (h.pose === 'PINCH') {
+          if (entering) { focusNext(); setAction('聚焦照片') }
+        } else if (h.pose === 'THREE') {
+          if (entering) { randomize(); setAction('隨機配方') }
+        } else if (h.pose === 'POINT' || h.pose === 'V') {
+          if (G.scenePalm && !entering) {
+            const dx = -(h.palm.x - G.scenePalm.x)
+            const dy = h.palm.y - G.scenePalm.y
+            if (h.pose === 'POINT') {
+              orbitBy(dx * 6.2 * (innerWidth / innerHeight) * 0.5, dy * 6.2 * 0.5)
+              if (Math.abs(dx) + Math.abs(dy) > 0.004) setAction('環繞視角')
+            } else {
+              zoomBy(Math.exp(dy * 3.4))
+              if (Math.abs(dy) > 0.004) setAction('鏡頭縮放')
+            }
+          }
+        }
+        G.scenePose = h.pose
+        G.scenePalm = { x: h.palm.x, y: h.palm.y }
+      }
+
+      /* ---------- 手勢游標：把滑鼠能做的都補齊 ---------- */
+      const ACTIONABLE = 'button, .switch, input[type=range], label[for="file-input"], .picker-opt, #dock-head, #help-toggle, a'
+
+      function actionableAt(x, y) {
+        const el = document.elementFromPoint(x, y)
+        if (!el) return null
+        const a = el.closest(ACTIONABLE)
+        if (!a || !a.getClientRects().length) return null
+        return a
+      }
+
+      function labelFor(el) {
+        if (el.tagName === 'INPUT' && el.type === 'range') {
+          const l = document.querySelector(`label[for="${el.id}"]`)
+          return l ? l.textContent.trim() : el.id
+        }
+        const t = el.getAttribute('aria-label') || el.title || el.textContent || ''
+        return t.trim().replace(/\s+/g, ' ').slice(0, 16)
+      }
+
+      function sliderSet(el, clientX) {
+        const r = el.getBoundingClientRect()
+        const t = clamp((clientX - r.left - 7) / Math.max(r.width - 14, 1), 0, 1)
+        const min = +el.min, max = +el.max, step = +el.step || 1
+        el.value = Math.round((min + t * (max - min)) / step) * step
+        el.dispatchEvent(new Event('input', { bubbles: true }))
+      }
+
+      function setHover(el) {
+        if (G.hoverEl === el) return
+        if (G.hoverEl) G.hoverEl.classList.remove('g-hover')
+        G.hoverEl = el
+        G.dwellT = 0
+        G.dwellArmed = true
+        const cur = document.getElementById('gcursor')
+        if (el) {
+          el.classList.add('g-hover')
+          cur.querySelector('.glabel').textContent = labelFor(el)
+          cur.classList.add('hover')
+        } else {
+          cur.classList.remove('hover')
+        }
+      }
+
+      function activate(el) {
+        const cur = document.getElementById('gcursor')
+        cur.classList.remove('click')
+        void cur.offsetWidth
+        cur.classList.add('click')
+        if (el.tagName === 'INPUT' && el.type === 'range') return
+        el.click()
+        setAction('點擊 · ' + (labelFor(el) || '控制項'))
+      }
+
+      function beginPress() {
+        const x = G.cur.x, y = G.cur.y
+        G.pressed = true
+        G.pressTime = performance.now()
+        G.pressMoved = 0
+        G.lastX = x; G.lastY = y
+        const el = actionableAt(x, y)
+        if (openPicker && !(el && (el.closest('#picker-pop') || el.closest('.picker-btn')))) {
+          closePicker()
+          document.getElementById('gcursor').classList.add('press')
+          return
+        }
+        if (el && el.tagName === 'INPUT' && el.type === 'range') {
+          G.dragSlider = el
+          sliderSet(el, x)
+          setAction('拖曳 · ' + labelFor(el))
+          Sound.press()
+        } else if (el) {
+          activate(el)
+          Sound.press()
+        } else {
+          G.orbiting = true
+          Sound.press()
+        }
+        document.getElementById('gcursor').classList.add('press')
+      }
+
+      function endPress(cancelled) {
+        if (!G.pressed) return
+        const quick = performance.now() - G.pressTime < 300 && G.pressMoved < 12
+        if (G.orbiting && !cancelled && quick) { focusNext(); setAction('聚焦照片') }
+        G.pressed = false
+        G.dragSlider = null
+        G.orbiting = false
+        document.getElementById('gcursor').classList.remove('press')
+        Sound.release()
+      }
+
+      function autoScroll(x, y, dt) {
+        if (openPicker || G.pressed) return
+        const zones = [document.getElementById('dock-body'), document.getElementById('photo-grid'), document.getElementById('guide-body'), document.getElementById('picker-pop')]
+        for (const z of zones) {
+          if (!z || !z.getClientRects().length) continue
+          if (z.scrollHeight <= z.clientHeight + 2) continue
+          const r = z.getBoundingClientRect()
+          if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue
+          const edge = 46
+          if (y < r.top + edge) z.scrollTop -= (1 - (y - r.top) / edge) * 620 * dt
+          else if (y > r.bottom - edge) z.scrollTop += (1 - (r.bottom - y) / edge) * 620 * dt
+          return
+        }
+      }
+
+      function updateCursor(dt) {
+        const cur = document.getElementById('gcursor')
+        const ph = G.pointer
+        const active = P.cursorOn && ph && ph.pose !== 'FIST'
+
+        if (active) {
+          const g = P.gain / 100
+          const nx = clamp(0.5 + (1 - ph.tip.x - 0.5) * g, 0, 1)
+          const ny = clamp(0.5 + (ph.tip.y - 0.5) * g, 0, 1)
+          G.cur.tx = nx * innerWidth
+          G.cur.ty = ny * innerHeight
+          if (!G.cur.visible) {
+            G.cur.x = G.cur.tx; G.cur.y = G.cur.ty
+            G.cur.visible = true
+            G.lastX = G.cur.x; G.lastY = G.cur.y
+          }
+        } else if (G.cur.visible) {
+          endPress(true)
+          G.cur.visible = false
+          setHover(null)
+        }
+        cur.classList.toggle('on', G.cur.visible)
+        if (G.actionT > 0) {
+          G.actionT -= dt
+          if (G.actionT <= 0) document.getElementById('chip-act').style.display = 'none'
+        }
+        if (!G.cur.visible) { cur.classList.remove('dwelling'); return }
+
+        const k = Math.min(1, 17 * dt)
+        G.cur.x += (G.cur.tx - G.cur.x) * k
+        G.cur.y += (G.cur.ty - G.cur.y) * k
+        cur.style.transform = `translate(${G.cur.x.toFixed(1)}px, ${G.cur.y.toFixed(1)}px)`
+        cur.classList.toggle('below', G.cur.y < 76)
+        cur.classList.toggle('edge-l', G.cur.x < 64)
+        cur.classList.toggle('edge-r', G.cur.x > innerWidth - 64)
+
+        const wantPress = ph.pose === 'PINCH'
+        if (wantPress && !G.pressed) beginPress()
+        else if (!wantPress && G.pressed) endPress(false)
+
+        const dx = G.cur.x - G.lastX, dy = G.cur.y - G.lastY
+        if (G.pressed) {
+          G.pressMoved += Math.abs(dx) + Math.abs(dy)
+          if (G.dragSlider) sliderSet(G.dragSlider, G.cur.x)
+          else if (G.orbiting) {
+            orbitBy((dx / innerHeight) * 6.28 * 0.85, (dy / innerHeight) * 6.28 * 0.85)
+            if (Math.abs(dx) + Math.abs(dy) > 1.5) setAction('環繞視角')
+          }
+        }
+        G.lastX = G.cur.x; G.lastY = G.cur.y
+
+        G.hoverTick += dt
+        if (G.hoverTick > 0.05) {
+          G.hoverTick = 0
+          if (!G.dragSlider) setHover(actionableAt(G.cur.x, G.cur.y))
+          autoScroll(G.cur.x, G.cur.y, 0.05)
+        }
+
+        if (P.dwell && !G.pressed && G.hoverEl && !(G.hoverEl.tagName === 'INPUT' && G.hoverEl.type === 'range')) {
+          const still = Math.abs(dx) + Math.abs(dy) < 1.1
+          if (still && G.dwellArmed) {
+            G.dwellT += dt
+            cur.classList.add('dwelling')
+            const p = clamp(G.dwellT / 0.9, 0, 1)
+            cur.querySelector('.dwell circle').style.strokeDashoffset = String(169.6 * (1 - p))
+            if (p >= 1) { activate(G.hoverEl); G.dwellT = 0; G.dwellArmed = false; cur.classList.remove('dwelling') }
+          } else if (!still) {
+            G.dwellT = 0
+            cur.classList.remove('dwelling')
+          }
+        } else {
+          G.dwellT = 0
+          cur.classList.remove('dwelling')
+        }
+      }
+
+      /* ============================== 形態 ============================== */
+      const MODE_LABEL = { TREE: '樹形', SCATTER: '散開', FOCUS: '聚焦' }
+
+      function setMode(mode) {
+        STATE.mode = mode
+        if (mode !== 'FOCUS') STATE.focusTarget = null
+        document.querySelectorAll('.mode-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.mode === mode)
+        })
+        document.getElementById('chip-mode').textContent = MODE_LABEL[mode]
+      }
+
+      function focusNext() {
+        const photos = particleSystem.filter((p) => p.type === 'PHOTO')
+        if (!photos.length) {
+          showToast('樹上還沒有照片，先上傳一張吧', null)
+          setMode('TREE')
+          return
+        }
+        const i = STATE.focusCursor % photos.length
+        STATE.focusCursor = i + 1
+        STATE.focusTarget = photos[i].mesh
+        setMode('FOCUS')
+        Sound.click()
+      }
+
+      /* ============================== 參數套用 ============================== */
+      function applyTheme(name) {
+        const th = THEMES[name]
+        goldMat.color.set(th.metal); goldMat.emissive.set(th.metalEmissive)
+        greenMat.color.set(th.foliage); greenMat.emissive.set(th.foliageEmissive)
+        redMat.color.set(th.accent); redMat.emissive.set(th.accentEmissive)
+        frameMat.color.set(th.metal)
+        starMat.color.set(th.star); starMat.emissive.set(th.starEmissive)
+        keyLight.color.set(th.key)
+        rimLight.color.set(th.rim)
+        innerLight.color.set(th.starEmissive)
+        starGlow.material.color.set(th.star)
+        starFlare.material.color.set(th.star)
+        snowUniforms.uColorA.value.set(th.snowA)
+        snowUniforms.uColorB.value.set(th.snowB)
+        dustUniforms.uColor.value.set(th.snowA)
+        bgUniforms.uTop.value.set(th.skyTop)
+        bgUniforms.uBottom.value.set(th.skyBottom)
+        bgUniforms.uAuroraA.value.set(th.auroraA)
+        bgUniforms.uAuroraB.value.set(th.auroraB)
+        scene.fog.color.set(th.skyBottom)
+        document.documentElement.style.setProperty('--accent', th.ui)
+        document.documentElement.style.setProperty('--accent-hot', th.uiHot)
+        document.querySelectorAll('input[type=range]').forEach(syncRangeFill)
+      }
+
+      function applyQuality(q) {
+        const cap = q === 'low' ? 1 : q === 'high' ? 2 : 1.75
+        const pr = Math.min(devicePixelRatio, cap)
+        renderer.setPixelRatio(pr)
+        composer.setPixelRatio(pr)
+        composer.setSize(innerWidth, innerHeight)
+        snowUniforms.uPixelRatio.value = pr
+        dustUniforms.uPixelRatio.value = pr
+        fwUniforms.uPixelRatio.value = pr
+      }
+
+      function applyDensity() {
+        const limit = Math.floor((CONFIG.particles.count * P.density) / 100)
+        particleSystem.forEach((p) => {
+          if (p.index !== undefined) p.hidden = p.index >= limit
+        })
+      }
+
+      function applyWire() {
+        ;[goldMat, greenMat, redMat, candyMat, frameMat, starMat].forEach((m) => {
+          m.wireframe = P.wire
+          m.needsUpdate = true
+        })
+      }
+
+      function syncRangeFill(el) {
+        const min = +el.min, max = +el.max
+        el.style.setProperty('--fill', `${((+el.value - min) / (max - min)) * 100}%`)
+      }
+
+      const RANGES = [
+        ['s-snow', 'v-snow', 'snow', (v) => `${v}%`, () => snow.geometry.setDrawRange(0, Math.floor((CONFIG.snowMax * P.snow) / 100))],
+        ['s-fall', 'v-fall', 'fall', (v) => `${v}%`, () => { snowUniforms.uFall.value = 2 + (P.fall / 100) * 14 }],
+        ['s-meteor', 'v-meteor', 'meteor', (v) => `${v}%`, () => {}],
+        ['s-fw', 'v-fw', 'fw', (v) => `${v}%`, () => {}],
+        ['s-bloom', 'v-bloom', 'bloom', (v) => `${v}%`, () => { bloomPass.strength = 0.2 + (P.bloom / 100) * 0.95 }],
+        ['s-star', 'v-star', 'star', (v) => `${v}%`, () => {}],
+        ['s-spin', 'v-spin', 'spin', (v) => `${v}%`, () => {}],
+        ['s-density', 'v-density', 'density', (v) => `${v}%`, applyDensity],
+        ['s-dist', 'v-dist', 'dist', (v) => `${v}`, () => {
+          _v.copy(camera.position).sub(controls.target).normalize()
+          camera.position.copy(controls.target).addScaledVector(_v, P.dist)
+        }],
+        ['s-gain', 'v-gain', 'gain', (v) => `${v}%`, () => {}],
+      ]
+
+      const SWITCHES = [
+        ['t-snow', 'snowOn', () => { snow.visible = P.snowOn }],
+        ['t-meteor', 'meteorOn', () => {}],
+        ['t-fw', 'fwOn', () => {}],
+        ['t-spin', 'autoSpin', () => {}],
+        ['t-wire', 'wire', applyWire],
+        ['t-cursor', 'cursorOn', () => {}],
+        ['t-dwell', 'dwell', () => {}],
+        ['t-swap', 'swap', () => {}],
+        ['t-bones', 'bones', () => {}],
+      ]
+
+      const PICKERS = {
+        theme: {
+          btn: 'pick-theme', key: 'theme',
+          options: [
+            { v: 'champagne', t: '香檳金', c: '#f5c542' },
+            { v: 'aurora', t: '極光綠', c: '#3be8b0' },
+            { v: 'ice', t: '冰晶藍', c: '#5ac8fa' },
+            { v: 'crimson', t: '緋紅夜', c: '#ff7a6b' },
+          ],
+          apply: () => applyTheme(P.theme),
+        },
+        quality: {
+          btn: 'pick-quality', key: 'quality',
+          options: [
+            { v: 'low', t: '流暢', c: '#9aa3b8' },
+            { v: 'std', t: '標準', c: '#f5c542' },
+            { v: 'high', t: '極致', c: '#ff4fa3' },
+          ],
+          apply: () => applyQuality(P.quality),
+        },
+      }
+      let openPicker = null
+
+      function closePicker() {
+        if (!openPicker) return
+        document.getElementById('picker-pop').hidden = true
+        document.getElementById(PICKERS[openPicker].btn).setAttribute('aria-expanded', 'false')
+        openPicker = null
+      }
+
+      function showPicker(name) {
+        const cfg = PICKERS[name]
+        const btn = document.getElementById(cfg.btn)
+        if (openPicker === name) { closePicker(); return }
+        closePicker()
+        const pop = document.getElementById('picker-pop')
+        pop.textContent = ''
+        cfg.options.forEach((o) => {
+          const b = document.createElement('button')
+          b.className = 'picker-opt'
+          b.type = 'button'
+          b.setAttribute('role', 'option')
+          b.setAttribute('aria-selected', String(P[cfg.key] === o.v))
+          const sw = document.createElement('span')
+          sw.className = 'sw'
+          sw.style.background = o.c
+          const tx = document.createElement('span')
+          tx.textContent = o.t
+          b.append(sw, tx)
+          b.addEventListener('click', () => {
+            P[cfg.key] = o.v
+            cfg.apply()
+            syncPickerLabels()
+            closePicker()
+            Sound.click()
+          })
+          pop.appendChild(b)
+        })
+        pop.hidden = false
+        const r = btn.getBoundingClientRect()
+        const w = Math.max(r.width, 148)
+        pop.style.minWidth = w + 'px'
+        const h = pop.offsetHeight
+        let top = r.bottom + 6
+        if (top + h > innerHeight - 10) top = Math.max(10, r.top - h - 6)
+        pop.style.left = Math.min(r.left, innerWidth - w - 10) + 'px'
+        pop.style.top = top + 'px'
+        btn.setAttribute('aria-expanded', 'true')
+        openPicker = name
+      }
+
+      function syncPickerLabels() {
+        for (const name of Object.keys(PICKERS)) {
+          const cfg = PICKERS[name]
+          const o = cfg.options.find((x) => x.v === P[cfg.key]) || cfg.options[0]
+          document.querySelector('#' + cfg.btn + ' .pv').textContent = o.t
+        }
+      }
+
+      function randomize() {
+        const r = (a, b) => Math.round(a + Math.random() * (b - a))
+        P.snow = r(25, 100); P.fall = r(15, 90); P.meteor = r(15, 95); P.fw = r(25, 100)
+        P.bloom = r(35, 90); P.star = r(30, 95); P.spin = r(10, 80); P.density = r(55, 100)
+        const keys = Object.keys(THEMES)
+        P.theme = keys[(Math.random() * keys.length) | 0]
+        refreshUI()
+        showToast('隨機調配了一組新氣氛', null)
+        Sound.chime()
+      }
+
+      function refreshUI() {
+        RANGES.forEach(([id, vid, key, fmt, apply]) => {
+          const el = document.getElementById(id)
+          el.value = P[key]
+          document.getElementById(vid).textContent = fmt(P[key])
+          syncRangeFill(el)
+          apply()
+        })
+        SWITCHES.forEach(([id, key, apply]) => {
+          document.getElementById(id).setAttribute('aria-checked', String(P[key]))
+          apply()
+        })
+        syncPickerLabels()
+        applyTheme(P.theme)
+        applyQuality(P.quality)
+      }
+
+      function bindUI() {
+        RANGES.forEach(([id, vid, key, fmt, apply]) => {
+          const el = document.getElementById(id)
+          el.addEventListener('input', () => {
+            P[key] = +el.value
+            document.getElementById(vid).textContent = fmt(P[key])
+            syncRangeFill(el)
+            apply()
+          })
+        })
+        SWITCHES.forEach(([id, key, apply]) => {
+          const el = document.getElementById(id)
+          const toggle = () => {
+            P[key] = !P[key]
+            el.setAttribute('aria-checked', String(P[key]))
+            apply()
+            Sound.click()
+          }
+          el.addEventListener('click', toggle)
+          el.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle() }
+          })
+        })
+        Object.keys(PICKERS).forEach((name) => {
+          document.getElementById(PICKERS[name].btn).addEventListener('click', (e) => {
+            e.stopPropagation()
+            showPicker(name)
+          })
+        })
+        document.addEventListener('pointerdown', (e) => {
+          if (openPicker && !e.target.closest('#picker-pop') && !e.target.closest('.picker-btn')) closePicker()
+        })
+        document.querySelectorAll('.mode-btn').forEach((b) => {
+          b.addEventListener('click', () => {
+            if (b.dataset.mode === 'FOCUS') focusNext()
+            else { setMode(b.dataset.mode); Sound.click() }
+          })
+        })
+
+        document.getElementById('btn-reset').addEventListener('click', () => {
+          Object.assign(P, DEFAULTS)
+          refreshUI()
+          setMode('TREE')
+          frameForViewport(true)
+          showToast('已恢復預設效果', null)
+          Sound.click()
+        })
+        document.getElementById('btn-random').addEventListener('click', randomize)
+        document.getElementById('btn-shot').addEventListener('click', snapshot)
+
+        document.getElementById('file-input').addEventListener('change', handleImageUpload)
+        document.getElementById('manage-photos-btn').addEventListener('click', showPhotoManager)
+        document.getElementById('manage-mobile').addEventListener('click', showPhotoManager)
+        document.getElementById('close-manager').addEventListener('click', hidePhotoManager)
+        document.getElementById('mgr-add').addEventListener('click', () => document.getElementById('file-input').click())
+        document.getElementById('mgr-card').addEventListener('click', addRandomCard)
+        document.getElementById('photo-manager').addEventListener('click', (e) => {
+          if (e.target.id === 'photo-manager') hidePhotoManager()
+        })
+        document.getElementById('guide-btn').addEventListener('click', showGuide)
+        document.getElementById('close-guide').addEventListener('click', hideGuide)
+        document.getElementById('gesture-guide').addEventListener('click', (e) => {
+          if (e.target.id === 'gesture-guide') hideGuide()
+        })
+
+        document.getElementById('help-toggle').addEventListener('click', () => {
+          document.getElementById('help-panel').classList.toggle('collapsed')
+        })
+        document.getElementById('dock-head').addEventListener('click', () => {
+          document.getElementById('dock').classList.toggle('collapsed')
+          closePicker()
+        })
+        document.getElementById('dock-body').addEventListener('scroll', closePicker, { passive: true })
+
+        const soundBtn = document.getElementById('sound-btn')
+        soundBtn.addEventListener('click', () => {
+          Sound.unlock()
+          Sound.setEnabled(!STATE.sound)
+          updateSoundBtn()
+        })
+
+        window.addEventListener('pointerdown', () => Sound.unlock(), { once: true })
+        window.addEventListener('keydown', (e) => {
+          Sound.unlock()
+          const k = e.key.toLowerCase()
+          if (k === 'h') {
+            document.getElementById('ui-layer').classList.toggle('ui-hidden')
+            document.getElementById('webcam-wrapper').classList.toggle('ui-hidden')
+          } else if (k === 'm') {
+            Sound.setEnabled(!STATE.sound)
+            updateSoundBtn()
+          } else if (k === '1') setMode('TREE')
+          else if (k === '2') setMode('SCATTER')
+          else if (k === '3') focusNext()
+          else if (k === 'g') {
+            if (document.getElementById('gesture-guide').hidden) showGuide()
+            else hideGuide()
+          } else if (k === 'escape') {
+            if (openPicker) closePicker()
+            else if (!document.getElementById('gesture-guide').hidden) hideGuide()
+            else hidePhotoManager()
+          }
+        })
+
+        window.addEventListener('resize', onResize)
+        document.querySelector('.upload-stack label').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); document.getElementById('file-input').click() }
+        })
+      }
+
+      function updateSoundBtn() {
+        const btn = document.getElementById('sound-btn')
+        btn.classList.toggle('on', STATE.sound)
+        btn.classList.toggle('off', !STATE.sound)
+        btn.setAttribute('aria-pressed', String(STATE.sound))
+        document.getElementById('sound-label').textContent = STATE.sound ? '音效 開' : '音效 關'
+        document.getElementById('wave-a').style.display = STATE.sound ? '' : 'none'
+        document.getElementById('wave-b').style.display = STATE.sound ? '' : 'none'
+        document.getElementById('mute-x').style.display = STATE.sound ? 'none' : ''
+      }
+
+      function showPhotoManager() {
+        updatePhotoGrid()
+        document.getElementById('photo-manager').classList.remove('hidden')
+      }
+      function hidePhotoManager() {
+        document.getElementById('photo-manager').classList.add('hidden')
+      }
+
+      /* ---------- 手勢對照表 ---------- */
+      function handGlyph(ext, pinch) {
+        const xs = [17.5, 23, 28.5, 33.5]
+        const paths = []
+        for (let i = 0; i < 4; i++) {
+          if (pinch && i === 0) paths.push('M17.5 31 C17.5 23 20.5 20 24 22')
+          else paths.push(`M${xs[i]} 31 V${ext[i + 1] ? 9 : 25.5}`)
+        }
+        const thumb = pinch ? 'M13 39 C15 32 20 26 24 22' : `M13 39 L${ext[0] ? 5.5 : 9} ${ext[0] ? 31 : 35}`
+        const tip = pinch ? '<circle cx="24.4" cy="21.8" r="2.8" fill="currentColor" stroke="none"/>' : ''
+        return `<svg viewBox="0 0 46 54" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13 30h22a5 5 0 0 1 5 5v6a11 11 0 0 1-11 11h-10a11 11 0 0 1-11-11v-6a5 5 0 0 1 5-5z" stroke-width="2.2" fill="currentColor" fill-opacity="0.1"/>
+          ${paths.map((d) => `<path d="${d}"/>`).join('')}<path d="${thumb}"/>${tip}</svg>`
+      }
+
+      const GUIDE = [
+        ['單手 · 基本形態', [
+          { e: [0,0,0,0,0], t: '握拳', d: '粒子收攏，聚合成聖誕樹。', tag: '樹形' },
+          { e: [1,1,1,1,1], t: '張開五指', d: '裝飾往外炸開，變成一團星雲。', tag: '散開' },
+          { e: [0,1,1,1,0], p: true, t: '捏夾（空白處）', d: '輕捏一下聚焦下一張照片；連續捏夾可逐張翻看。', tag: '聚焦' },
+          { e: [0,1,1,1,0], t: '三指', d: '隨機換一組配色與特效參數。', tag: '隨機' },
+        ]],
+        ['左手 · 場景手（等於滑鼠）', [
+          { e: [0,1,0,0,0], t: '食指指出＋移動', d: '手掌左右上下移動＝滑鼠拖曳，環繞整棵樹。', tag: '取代拖曳' },
+          { e: [0,1,1,0,0], t: '比 V＋上下移動', d: '手往上＝拉近，往下＝拉遠，等於滾輪縮放。', tag: '取代滾輪' },
+          { e: [0,0,0,0,0], p: true, t: '捏夾', d: '聚焦照片，與右手的點擊互不干擾。', tag: '聚焦' },
+          { e: [1,1,1,1,1], t: '張開／握拳', d: '任何時候都能切換散開與樹形。', tag: '形態' },
+        ]],
+        ['右手 · 游標手（等於指標）', [
+          { e: [0,1,0,0,0], t: '食指指出', d: '金色游標跟著食指走，可到達畫面任何角落。', tag: '游標', rt: true },
+          { e: [0,1,1,1,0], p: true, t: '捏夾＝按下', d: '對準按鈕捏一下就是點擊；放開即鬆開。', tag: '點擊', rt: true },
+          { e: [0,1,1,1,0], p: true, t: '捏住滑桿拖曳', d: '按住任何滑桿再左右移動，數值即時生效。', tag: '拖曳', rt: true },
+          { e: [0,1,1,1,0], p: true, t: '在畫布上捏住拖曳', d: '沒有按鈕的地方＝環繞視角；輕點一下則聚焦照片。', tag: '環繞', rt: true },
+          { e: [0,1,0,0,0], t: '移到面板上下緣', d: '游標靠近控制台或照片牆邊緣會自動捲動。', tag: '捲動', rt: true },
+          { e: [0,0,0,0,0], t: '握拳', d: '收起游標並放開所有拖曳，避免誤觸。', tag: '放開', rt: true },
+        ]],
+        ['雙手 · 同時進行', [
+          { e: [0,1,0,0,0], t: '左手指出＋右手捏夾', d: '一邊轉動視角，一邊調整參數，兩隻手互不干擾。', tag: '並行' },
+          { e: [1,1,1,1,1], t: '左手張開＋右手操作', d: '粒子散開的同時，用游標慢慢調出喜歡的氣氛。', tag: '並行' },
+          { e: [0,1,1,0,0], t: '停留即點擊', d: '在控制台開啟後，游標停在按鈕上 0.9 秒自動點擊，不必捏夾。', tag: '無障礙' },
+          { e: [1,1,1,1,1], t: '左右手對調', d: '若鏡頭判定相反，在控制台打開「左右手對調」即可。', tag: '校正' },
+        ]],
+      ]
+
+      function buildGuide() {
+        const body = document.getElementById('guide-body')
+        if (body.childElementCount) return
+        GUIDE.forEach(([title, items]) => {
+          const h = document.createElement('div')
+          h.className = 'guide-sec'
+          h.textContent = title
+          body.appendChild(h)
+          const grid = document.createElement('div')
+          grid.className = 'guide-grid'
+          items.forEach((it) => {
+            const card = document.createElement('div')
+            card.className = 'gcard' + (it.rt ? ' rt' : '')
+            const glyph = document.createElement('div')
+            glyph.className = 'glyph'
+            glyph.innerHTML = handGlyph(it.e, !!it.p)
+            const txt = document.createElement('div')
+            const h4 = document.createElement('h4')
+            h4.textContent = it.t
+            const p = document.createElement('p')
+            p.textContent = it.d
+            const tag = document.createElement('span')
+            tag.className = 'tag'
+            tag.textContent = it.tag
+            txt.append(h4, p, tag)
+            card.append(glyph, txt)
+            grid.appendChild(card)
+          })
+          body.appendChild(grid)
+        })
+      }
+
+      function showGuide() {
+        buildGuide()
+        closePicker()
+        document.getElementById('gesture-guide').hidden = false
+        Sound.click()
+      }
+      function hideGuide() {
+        document.getElementById('gesture-guide').hidden = true
+      }
+
+      /* ---------- 不需檔案對話框的聖誕卡 ---------- */
+      const CARD_HUES = [
+        ['#0a1526', '#050a14', '#bfe9ff'],
+        ['#071a14', '#03100c', '#9df5cf'],
+        ['#1a0710', '#0a0308', '#ffb3c8'],
+        ['#141026', '#08060f', '#c9b6ff'],
+        ['#1c1405', '#0d0902', '#ffd166'],
+      ]
+      const CARD_WORDS = ['聖誕快樂', '平安喜樂', '歲歲常安', '萬事勝意', ' Merry Christmas ']
+
+      function addRandomCard() {
+        const hue = CARD_HUES[(Math.random() * CARD_HUES.length) | 0]
+        const word = CARD_WORDS[(Math.random() * CARD_WORDS.length) | 0].trim()
+        const motif = (Math.random() * 3) | 0
+        addPhotoToScene(cardTexture((x) => {
+          cardBase(x, hue[0], hue[1])
+          x.save()
+          x.translate(256, 226)
+          x.strokeStyle = hue[2]
+          x.lineCap = 'round'
+          if (motif === 0) {
+            const arms = 5 + ((Math.random() * 4) | 0)
+            for (let i = 0; i < arms; i++) {
+              x.rotate((Math.PI * 2) / arms)
+              x.lineWidth = 6
+              x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -118); x.stroke()
+              x.lineWidth = 4
+              for (const d of [-42, -76, -104]) {
+                x.beginPath(); x.moveTo(0, d); x.lineTo(-24, d - 22); x.stroke()
+                x.beginPath(); x.moveTo(0, d); x.lineTo(24, d - 22); x.stroke()
+              }
+            }
+          } else if (motif === 1) {
+            for (let i = 0; i < 5; i++) {
+              const r = 30 + i * 24
+              x.lineWidth = 3
+              x.globalAlpha = 1 - i * 0.14
+              x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.stroke()
+            }
+            x.globalAlpha = 1
+            for (let i = 0; i < 12; i++) {
+              const a = (i / 12) * Math.PI * 2
+              x.fillStyle = i % 2 ? '#ffd166' : hue[2]
+              x.beginPath(); x.arc(Math.cos(a) * 106, Math.sin(a) * 106, 9, 0, Math.PI * 2); x.fill()
+            }
+          } else {
+            x.fillStyle = hue[2]
+            x.beginPath()
+            for (let i = 0; i < 10; i++) {
+              const r = i % 2 === 0 ? 112 : 46
+              const a = (i / 10) * Math.PI * 2 + Math.PI / 2
+              const px = Math.cos(a) * r, py = Math.sin(a) * r
+              i === 0 ? x.moveTo(px, py) : x.lineTo(px, py)
+            }
+            x.closePath(); x.fill()
+          }
+          x.restore()
+          x.fillStyle = '#fceea7'
+          x.textAlign = 'center'
+          x.font = '600 46px "Noto Serif TC", serif'
+          x.fillText(word, 256, 430)
+        }))
+        showToast('已加入一張聖誕卡', null)
+        Sound.chime()
+      }
+
+      function snapshot() {
+        composer.render()
+        const url = renderer.domElement.toDataURL('image/png')
+        const a = document.createElement('a')
+        a.href = url
+        a.download = `聖誕樹_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`
+        a.click()
+        showToast('已匯出目前畫面', null)
+        Sound.chime()
+      }
+
+      function onResize() {
+        camera.aspect = innerWidth / innerHeight
+        camera.updateProjectionMatrix()
+        renderer.setSize(innerWidth, innerHeight)
+        composer.setSize(innerWidth, innerHeight)
+        const pr = renderer.getPixelRatio()
+        snowUniforms.uPixelRatio.value = pr
+        dustUniforms.uPixelRatio.value = pr
+        fwUniforms.uPixelRatio.value = pr
+        placeStatusBar()
+        frameForViewport(false)
+        closePicker()
+      }
+
+      function isCompact() {
+        return innerWidth <= 860 || innerHeight <= 620
+      }
+
+      function placeStatusBar() {
+        const sb = document.getElementById('status-bar')
+        const host = isCompact() ? document.getElementById('dock-head') : document.getElementById('ui-layer')
+        if (sb.parentElement !== host) host.appendChild(sb)
+      }
+
+      let wasCompact = null
+      function frameForViewport(force) {
+        const compact = isCompact()
+        if (!force && compact === wasCompact && !compact) return
+        wasCompact = compact
+        let d = DEFAULTS.dist
+        let ty = 3.2
+        if (compact) {
+          const tr = document.querySelector('.title-block').getBoundingClientRect()
+          const dr = document.getElementById('dock').getBoundingClientRect()
+          const top = tr.bottom + 14
+          const bottom = Math.max(top + 150, dr.top - 10)
+          const regionH = bottom - top
+          const span = CONFIG.particles.treeHeight + 4.5
+          const visH = (span * innerHeight) / regionH
+          d = clamp(visH / (2 * Math.tan((camera.fov * Math.PI) / 360)), 22, 110)
+          ty = 1.75 - ((innerHeight / 2 - (top + bottom) / 2) * visH) / innerHeight
+        }
+        controls.target.set(0, ty, 0)
+        camera.position.set(0, ty, d)
+        P.dist = Math.round(d)
+        const el = document.getElementById('s-dist')
+        el.value = P.dist
+        document.getElementById('v-dist').textContent = P.dist
+        syncRangeFill(el)
+      }
+
+      /* ============================== 主循環 ============================== */
+      let fpsEma = 60
+      let hudTimer = 0
+      let chimeTimer = 8
+
+      function animate() {
+        rafId = requestAnimationFrame(animate)
+        const dt = Math.min(clock.getDelta(), 0.05)
+        const time = clock.elapsedTime
+
+        controls.update()
+
+        if (P.autoSpin && STATE.mode !== 'FOCUS' && !G.orbiting) {
+          const speed = (P.spin / 100) * 1.1
+          STATE.rotation.y += (STATE.mode === 'TREE' ? speed : speed * 0.35) * dt
+          STATE.rotation.x += (0 - STATE.rotation.x) * Math.min(1, 2 * dt)
+        }
+        mainGroup.rotation.y = STATE.rotation.y
+        mainGroup.rotation.x = STATE.rotation.x
+        mainGroup.updateMatrixWorld()
+
+        if (STATE.mode === 'FOCUS' && STATE.focusTarget) {
+          const fd = Math.max(12, camera.position.distanceTo(controls.target) * 0.42)
+          camera.getWorldDirection(_dir)
+          focusWorld.copy(camera.position).addScaledVector(_dir, fd)
+          if (isCompact()) {
+            _up.set(0, 1, 0).applyQuaternion(camera.quaternion)
+            focusWorld.addScaledVector(_up, fd * 0.1)
+          }
+          _m4.copy(mainGroup.matrixWorld).invert()
+          focusLocal.copy(focusWorld).applyMatrix4(_m4)
+        }
+
+        for (let i = 0; i < particleSystem.length; i++) {
+          particleSystem[i].update(dt, STATE.mode, STATE.focusTarget, time)
+        }
+
+        const wantMorph = STATE.mode === 'TREE' ? 0 : 1
+        dustUniforms.uMorph.value += (wantMorph - dustUniforms.uMorph.value) * Math.min(1, 1.8 * dt)
+        dustUniforms.uTime.value = time
+
+        if (star) {
+          const sc = 0.55 + (P.star / 100) * 1.5
+          const pulse = 1 + Math.sin(time * 1.6) * 0.035
+          star.scale.setScalar(sc * pulse)
+          star.lookAt(camera.position)
+          star.rotateY(Math.sin(time * 0.38) * 0.34)
+          star.rotateX(0.16 + Math.sin(time * 0.27) * 0.07)
+          star.rotateZ(Math.sin(time * 0.45) * 0.09)
+          starFlare.material.opacity = 0.26 + 0.18 * (0.5 + 0.5 * Math.sin(time * 1.1))
+          starFlare.material.rotation = time * 0.12
+          starGlow.material.opacity = 0.28 + 0.12 * (0.5 + 0.5 * Math.sin(time * 1.9 + 1))
+          starMat.emissiveIntensity = 0.6 + 0.3 * (0.5 + 0.5 * Math.sin(time * 1.6))
+        }
+
+        bgUniforms.uTime.value = time
+        snowUniforms.uTime.value = time
+        updateMeteors(dt)
+        updateFireworks(dt, time)
+        updateHand(time)
+        updateCursor(dt)
+
+        composer.render()
+
+        if (Sound.ready && STATE.sound) {
+          chimeTimer -= dt
+          if (chimeTimer <= 0) { Sound.chime(); chimeTimer = 9 + Math.random() * 12 }
+        }
+
+        fpsEma += (1 / Math.max(dt, 0.0001) - fpsEma) * 0.06
+        hudTimer += dt
+        if (hudTimer > 0.3) {
+          hudTimer = 0
+          document.getElementById('fps-val').textContent = Math.round(fpsEma)
+          const d = Math.round(camera.position.distanceTo(controls.target))
+          const el = document.getElementById('s-dist')
+          if (Math.abs(+el.value - d) > 1) {
+            el.value = d
+            P.dist = d
+            document.getElementById('v-dist').textContent = d
+            syncRangeFill(el)
+          }
+        }
+      }
+
+      /* ============================== 啟動 ============================== */
+      async function init() {
+        initThree()
+        setupEnvironment()
+        setupLights()
+        glowTexture = makeGlowTexture()
+        flareTexture = makeFlareTexture()
+        meteorTexture = makeMeteorTexture()
+        createCaneTexture()
+        createSky()
+        createParticles()
+        createDust()
+        createSnow()
+        createMeteors()
+        createFireworks()
+        createDefaultPhotos()
+        setupPostProcessing()
+        bindUI()
+        refreshUI()
+        updateSoundBtn()
+        setMode('TREE')
+        placeStatusBar()
+        frameForViewport(true)
+        if (isCompact()) document.getElementById('help-panel').classList.add('collapsed')
+
+        animate()
+        window.__treeReady = true
+
+        const loader = document.getElementById('loader')
+        loader.style.opacity = '0'
+        setTimeout(() => loader.remove(), 820)
+
+        initMediaPipe().catch(() => setCamStatus('鏡頭不可用', 'warn'))
+      }
+
+      init().catch((err) => {
+        console.error(err)
+        const l = document.getElementById('loader')
+        if (l) {
+          l.classList.add('failed')
+          l.querySelector('.loader-text').textContent = '場景初始化失敗'
+          l.querySelector('.loader-sub').textContent = String(err && err.message ? err.message : err)
+        }
+      })
+    </script>
+  </body>
+</html>
