@@ -507,6 +507,7 @@
         display: flex;
         gap: 7px;
         margin-top: 10px;
+        flex-wrap: wrap;
       }
       .cam-actions .btn {
         flex: 1 1 auto;
@@ -515,6 +516,71 @@
         font-size: 10.5px;
         letter-spacing: 0.1em;
       }
+      .cam-actions .btn.wide { flex: 1 1 100%; }
+      #cam-steps {
+        margin: 10px 0 0;
+        padding: 0 0 0 2px;
+        list-style: none;
+        counter-reset: cs;
+      }
+      #cam-steps[hidden] { display: none; }
+      #cam-steps li {
+        counter-increment: cs;
+        position: relative;
+        padding-left: 21px;
+        margin: 6px 0;
+        font-size: 10.5px;
+        line-height: 1.65;
+        color: var(--text);
+      }
+      #cam-steps li::before {
+        content: counter(cs);
+        position: absolute;
+        left: 0;
+        top: 1px;
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        background: var(--gold-faint);
+        border: 1px solid rgba(245, 197, 66, 0.34);
+        color: var(--accent);
+        font-size: 8.5px;
+        line-height: 13px;
+        text-align: center;
+        font-family: ui-monospace, Menlo, monospace;
+      }
+      #cam-steps li b { color: var(--gold-soft); font-weight: 500; }
+      #cam-browser {
+        margin: 9px 0 0;
+        font-size: 9.5px;
+        letter-spacing: 0.12em;
+        color: var(--accent);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      #cam-browser[hidden] { display: none; }
+      #cam-browser::before {
+        content: '';
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .cam-box.shake { animation: camShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+      @keyframes camShake {
+        10%, 90% { transform: translateX(-2px); }
+        20%, 80% { transform: translateX(3px); }
+        30%, 50%, 70% { transform: translateX(-5px); }
+        40%, 60% { transform: translateX(5px); }
+      }
+      .cam-free {
+        margin: 9px 0 0;
+        font-size: 9.5px;
+        line-height: 1.6;
+        color: rgba(154, 163, 184, 0.78);
+      }
+      .cam-free b { color: var(--ok); font-weight: 500; }
       .cam-note {
         margin: 9px 0 0;
         font-size: 9.5px;
@@ -1702,11 +1768,15 @@
             </div>
             <div class="cam-actions">
               <button class="btn" id="cam-toggle">開啟鏡頭</button>
+              <button class="btn ghost" id="cam-reload" hidden>重新載入頁面</button>
             </div>
+            <div id="cam-browser" hidden></div>
+            <ol id="cam-steps" hidden></ol>
             <p class="cam-note">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.4-3 8.2-7 9-4-0.8-7-4.6-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
               <span>畫面只在本機即時分析，不會錄影、不會上傳。</span>
             </p>
+            <p class="cam-free">沒有鏡頭也不影響：<b>滑鼠拖曳、滾輪、右側所有控制項都照常可用</b>。</p>
           </div>
 
           <div class="group-label">背景特效</div>
@@ -3196,16 +3266,128 @@
         dot.className = 'dot' + (kind ? ' ' + kind : '')
       }
 
-      const CAM = { state: 'idle', stream: null, busy: false, modelPromise: null, waitTimer: 0 }
+      const CAM = { state: 'idle', stream: null, busy: false, modelPromise: null, waitTimer: 0, perm: 'unknown', permStatus: null, tries: 0 }
       const CAM_COPY = {
         idle: ['未開啟鏡頭', '按下方按鈕並選擇「允許」，即可用雙手操控整棵樹。', '開啟鏡頭'],
         requesting: ['等待瀏覽器授權', '請在瀏覽器彈出的提示中按「允許」。若看不到提示，檢查網址列的鏡頭圖示。', '等待授權…'],
         loading: ['模型載入中', '鏡頭已開啟，正在載入手勢辨識模型（首次約數秒）。', '載入中…'],
         active: ['手勢追蹤中', '左手顧場景，右手顧介面。', '關閉鏡頭'],
-        denied: ['鏡頭被封鎖', '請點網址列的鏡頭圖示改為「允許」，再按下方按鈕重試。', '重新要求授權'],
-        nodevice: ['找不到鏡頭', '這部裝置沒有可用鏡頭，可繼續用滑鼠或觸控操作。', '重新偵測'],
+        denied: ['鏡頭被封鎖', '瀏覽器記住了「拒絕」，網站無法再次彈出提示。請依下列步驟解除後再偵測。', '我已解除 · 重新偵測'],
+        nodevice: ['找不到鏡頭', '這部裝置沒有可用鏡頭，或被其他程式佔用。可繼續用滑鼠或觸控操作。', '重新偵測'],
         unsupported: ['此環境不支援鏡頭', '需要 HTTPS 與支援的瀏覽器；滑鼠與觸控操作不受影響。', '重試'],
         error: ['鏡頭開啟失敗', '', '重試'],
+      }
+
+      function browserGuide() {
+        const ua = navigator.userAgent
+        const iOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+        const android = /Android/.test(ua)
+        if (iOS) {
+          return ['iOS Safari', [
+            '點網址列左側的<b>「大小」或「AA」</b>按鈕。',
+            '選<b>「網站設定」</b>，把<b>「相機」</b>改為<b>「允許」</b>。',
+            '若沒有該選項：<b>設定 → Safari → 相機 → 允許</b>。',
+            '回到本頁按<b>「我已解除 · 重新偵測」</b>。',
+          ]]
+        }
+        if (/Edg\//.test(ua)) {
+          return ['Microsoft Edge', [
+            '點網址列左側的<b>鎖頭或相機圖示</b>。',
+            '把<b>「相機」</b>由「封鎖」改為<b>「允許」</b>。',
+            '或到 <b>edge://settings/content/camera</b> 移除本網址的封鎖。',
+            '按<b>「重新載入頁面」</b>後再開啟鏡頭。',
+          ]]
+        }
+        if (/Firefox|FxiOS/.test(ua)) {
+          return ['Firefox', [
+            '點網址列左側的<b>相機圖示</b>。',
+            '按<b>「已封鎖」旁的 ✕</b>移除封鎖記錄。',
+            '或到<b>工具 → 頁面資訊 → 權限 → 使用攝影機</b>取消「使用預設值」並選「允許」。',
+            '按<b>「重新載入頁面」</b>後再開啟鏡頭。',
+          ]]
+        }
+        if (android) {
+          return ['Android Chrome', [
+            '點網址列左側的<b>鎖頭圖示 → 權限</b>。',
+            '把<b>「相機」</b>改為<b>「允許」</b>。',
+            '若仍無提示：<b>設定 → 應用程式 → Chrome → 權限 → 相機 → 允許</b>。',
+            '按<b>「重新載入頁面」</b>後再開啟鏡頭。',
+          ]]
+        }
+        if (/Chrome|CriOS/.test(ua)) {
+          return ['Chrome', [
+            '點網址列左側的<b>鎖頭或相機圖示</b>。',
+            '把<b>「相機」</b>由「封鎖」改為<b>「允許」</b>。',
+            '或到 <b>chrome://settings/content/camera</b> 移除本網址的封鎖。',
+            '按<b>「重新載入頁面」</b>後再開啟鏡頭。',
+          ]]
+        }
+        if (/Safari/.test(ua)) {
+          return ['Safari（Mac）', [
+            '選單列 <b>Safari → 設定 → 網站</b>。',
+            '左側選<b>「相機」</b>，找到本網址。',
+            '右側下拉改為<b>「允許」</b>。',
+            '按<b>「重新載入頁面」</b>後再開啟鏡頭。',
+          ]]
+        }
+        return ['你的瀏覽器', [
+          '打開瀏覽器的<b>網站權限／相機</b>設定。',
+          '找到本網址，把相機由「封鎖」改為<b>「允許」</b>。',
+          '按<b>「重新載入頁面」</b>。',
+          '再按<b>「開啟鏡頭」</b>。',
+        ]]
+      }
+
+      async function refreshPermission() {
+        if (!navigator.permissions || !navigator.permissions.query) { CAM.perm = 'unknown'; return CAM.perm }
+        try {
+          const st = await navigator.permissions.query({ name: 'camera' })
+          CAM.perm = st.state
+          if (!CAM.permStatus) {
+            CAM.permStatus = st
+            st.onchange = () => {
+              CAM.perm = st.state
+              if (st.state === 'granted' && CAM.state !== 'active' && CAM.state !== 'loading' && !CAM.busy) {
+                showToast('偵測到鏡頭已獲授權，正在開啟', null)
+                enableCamera()
+              } else if (CAM.state === 'denied') {
+                renderDenied()
+              }
+            }
+          }
+        } catch (e) { CAM.perm = 'unknown' }
+        return CAM.perm
+      }
+
+      function renderDenied() {
+        const persistent = CAM.perm === 'denied'
+        document.getElementById('cam-title').textContent = persistent ? '鏡頭已被瀏覽器封鎖' : '未取得鏡頭授權'
+        document.getElementById('cam-desc').textContent = persistent
+          ? '瀏覽器記住了「拒絕」，網站無法再次彈出提示。請依下列步驟解除封鎖。'
+          : '剛才的授權提示被關閉或拒絕。可按下方按鈕再要求一次，或依步驟檢查設定。'
+        document.getElementById('cam-toggle').textContent = persistent ? '我已解除 · 重新偵測' : '重新要求授權'
+        const [name, steps] = browserGuide()
+        const bEl = document.getElementById('cam-browser')
+        bEl.hidden = false
+        bEl.textContent = name + ' 解除步驟'
+        const ol = document.getElementById('cam-steps')
+        ol.hidden = false
+        ol.textContent = ''
+        steps.forEach((s) => {
+          const li = document.createElement('li')
+          li.innerHTML = s
+          ol.appendChild(li)
+        })
+        document.getElementById('cam-reload').hidden = false
+        document.getElementById('cam-reload').classList.add('wide')
+      }
+
+      function shakeCam(msg) {
+        const box = document.getElementById('cam-box')
+        box.classList.remove('shake')
+        void box.offsetWidth
+        box.classList.add('shake')
+        showToast(msg, null)
       }
 
       function setCamState(state, descOverride) {
@@ -3219,6 +3401,12 @@
         btn.textContent = copy[2]
         btn.disabled = state === 'requesting' || state === 'loading'
         btn.classList.toggle('on', state === 'active')
+        btn.classList.remove('wide')
+        const showGuide = state === 'denied'
+        document.getElementById('cam-browser').hidden = !showGuide
+        document.getElementById('cam-steps').hidden = !showGuide
+        document.getElementById('cam-reload').hidden = !showGuide
+        if (showGuide) renderDenied()
         const live = state === 'active' || state === 'loading' || state === 'requesting'
         document.getElementById('webcam-wrapper').classList.toggle('cam-off', !live)
         document.getElementById('webcam-off').style.display = state === 'requesting' ? 'flex' : 'none'
@@ -3270,9 +3458,24 @@
         return CAM.modelPromise
       }
 
+      function releaseStream() {
+        if (CAM.stream) {
+          CAM.stream.getTracks().forEach((t) => t.stop())
+          CAM.stream = null
+        }
+        if (video) video.srcObject = null
+      }
+
       async function enableCamera() {
         if (CAM.busy || CAM.state === 'active') return
         if (!navigator.mediaDevices?.getUserMedia) { setCamState('unsupported'); return }
+        await refreshPermission()
+        if (CAM.perm === 'denied') {
+          CAM.tries++
+          setCamState('denied')
+          shakeCam('瀏覽器仍封鎖鏡頭，請先依步驟解除封鎖')
+          return
+        }
         CAM.busy = true
         setCamState('requesting')
         clearTimeout(CAM.waitTimer)
@@ -3291,9 +3494,12 @@
         } catch (err) {
           clearTimeout(CAM.waitTimer)
           CAM.busy = false
+          CAM.tries++
           const n = err && err.name
+          await refreshPermission()
           if (n === 'NotAllowedError' || n === 'SecurityError') setCamState('denied')
           else if (n === 'NotFoundError' || n === 'DevicesNotFoundError' || n === 'OverconstrainedError') setCamState('nodevice')
+          else if (n === 'NotReadableError' || n === 'AbortError') setCamState('nodevice', '鏡頭被其他程式佔用，請關閉視像會議或其他使用鏡頭的應用程式後重試。')
           else setCamState('error', String((err && err.message) || err || '未知錯誤'))
           return
         }
@@ -3305,22 +3511,32 @@
         setCamState('loading')
         try {
           await ensureLandmarker()
+          CAM.tries = 0
           setCamState('active')
           Sound.chime()
           showToast('鏡頭已開啟 · 試試右手食指移動游標', null)
         } catch (e) {
+          releaseStream()
           setCamState('error', '手勢模型載入失敗，請檢查網絡後重試。')
         }
         CAM.busy = false
       }
 
+      async function retryCamera() {
+        await refreshPermission()
+        if (CAM.perm === 'denied') {
+          setCamState('denied')
+          shakeCam('偵測結果：仍被封鎖。請完成上方步驟後再按一次')
+          return
+        }
+        if (CAM.perm === 'granted') showToast('已解除封鎖，正在開啟鏡頭', null)
+        CAM.state = 'idle'
+        enableCamera()
+      }
+
       function disableCamera() {
         clearTimeout(CAM.waitTimer)
-        if (CAM.stream) {
-          CAM.stream.getTracks().forEach((t) => t.stop())
-          CAM.stream = null
-        }
-        if (video) video.srcObject = null
+        releaseStream()
         if (webcamCtx) webcamCtx.clearRect(0, 0, webcamCanvas.width, webcamCanvas.height)
         G.hands = []
         G.pointer = null
@@ -3345,6 +3561,7 @@
 
       function toggleCamera() {
         if (CAM.state === 'active' || CAM.state === 'loading') disableCamera()
+        else if (CAM.state === 'denied') retryCamera()
         else enableCamera()
       }
 
@@ -3985,6 +4202,10 @@
           e.stopPropagation()
           toggleCamera()
         })
+        document.getElementById('cam-reload').addEventListener('click', (e) => {
+          e.stopPropagation()
+          location.reload()
+        })
         document.getElementById('manage-photos-btn').addEventListener('click', showPhotoManager)
         document.getElementById('manage-mobile').addEventListener('click', showPhotoManager)
         document.getElementById('close-manager').addEventListener('click', hidePhotoManager)
@@ -4446,6 +4667,10 @@
 
         setupWebcamRefs()
         setCamState(navigator.mediaDevices?.getUserMedia ? 'idle' : 'unsupported')
+        refreshPermission().then((p) => {
+          if (p === 'granted' && CAM.state === 'idle') enableCamera()
+          else if (p === 'denied') setCamState('denied')
+        })
         setTimeout(() => {
           if (CAM.state === 'idle') showToast('想用雙手操控？右側「手勢控制」按開啟鏡頭', null)
         }, 2600)
