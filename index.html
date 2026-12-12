@@ -3478,6 +3478,22 @@
         openPicker = null
       }
 
+      function positionPicker() {
+        if (!openPicker) return
+        const btn = document.getElementById(PICKERS[openPicker].btn)
+        const pop = document.getElementById('picker-pop')
+        const r = btn.getBoundingClientRect()
+        const host = document.getElementById('dock-body').getBoundingClientRect()
+        if (r.bottom < host.top + 4 || r.top > host.bottom - 4) { closePicker(); return }
+        const w = Math.max(r.width, 148)
+        pop.style.minWidth = w + 'px'
+        const h = pop.offsetHeight
+        let top = r.bottom + 6
+        if (top + h > innerHeight - 10) top = Math.max(10, r.top - h - 6)
+        pop.style.left = Math.min(r.left, innerWidth - w - 10) + 'px'
+        pop.style.top = top + 'px'
+      }
+
       function showPicker(name) {
         const cfg = PICKERS[name]
         const btn = document.getElementById(cfg.btn)
@@ -3507,16 +3523,9 @@
           pop.appendChild(b)
         })
         pop.hidden = false
-        const r = btn.getBoundingClientRect()
-        const w = Math.max(r.width, 148)
-        pop.style.minWidth = w + 'px'
-        const h = pop.offsetHeight
-        let top = r.bottom + 6
-        if (top + h > innerHeight - 10) top = Math.max(10, r.top - h - 6)
-        pop.style.left = Math.min(r.left, innerWidth - w - 10) + 'px'
-        pop.style.top = top + 'px'
         btn.setAttribute('aria-expanded', 'true')
         openPicker = name
+        positionPicker()
       }
 
       function syncPickerLabels() {
@@ -3627,7 +3636,7 @@
           document.getElementById('dock').classList.toggle('collapsed')
           closePicker()
         })
-        document.getElementById('dock-body').addEventListener('scroll', closePicker, { passive: true })
+        document.getElementById('dock-body').addEventListener('scroll', positionPicker, { passive: true })
 
         const soundBtn = document.getElementById('sound-btn')
         soundBtn.addEventListener('click', () => {
